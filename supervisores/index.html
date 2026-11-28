@@ -155,7 +155,10 @@
   .rp-pie{position:fixed;bottom:-10mm;left:13mm;right:13mm;display:flex;justify-content:space-between;font-size:7.5px;color:#9b8a8f;border-top:1px solid #EFE3E6;padding-top:1.5mm}
   .rp-vacio{color:#7C6A6F;font-style:italic}
   .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
-  @media(min-width:640px){.kpis{grid-template-columns:repeat(5,1fr)}}
+  @media(min-width:640px){.kpis{grid-template-columns:repeat(6,1fr)}}
+  .ejec-chip{margin-top:8px;font-size:12px;padding:7px 10px;border-radius:10px;background:#eaf7ef;color:#12703c;font-weight:600}
+  .ejec-chip.nov{background:#fdf3e2;color:#8a5a0d}
+  .ejec-chip.no{background:#f1ecee;color:var(--ink2);font-weight:500}
   .kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;position:relative;overflow:hidden}
   .kpi::after{content:'';position:absolute;right:-18px;top:-18px;width:60px;height:60px;border-radius:50%;background:var(--rosa)}
   .kpi span{font-size:11px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.5px;position:relative;z-index:1}
@@ -536,7 +539,9 @@ function pintarKpis(){
     ['Obsequios', num(k.obsequios), num(k.encuestas)+' encuestas'],
     ['PDV visitados', num(k.pdvVisitados)+'/'+num(k.pdvTotal), 'cobertura '+(k.pdvTotal?Math.round(k.pdvVisitados/k.pdvTotal*100):0)+'%'],
     ['Competencia', num(k.competencia), 'visitas con actividad', k.competencia?'alerta':''],
-    ['Sin reporte', unDia ? num(k.sinReporte) : '—', unDia ? 'del equipo reciente' : 'elige un solo día', k.sinReporte?'alerta':'']
+    ['Sin reporte', unDia ? num(k.sinReporte) : '—', unDia ? 'del equipo reciente' : 'elige un solo día', k.sinReporte?'alerta':''],
+    ['Góndola en orden', num(k.ejecTodoOk)+'/'+num(k.conEjecucion), 'visitas con ejecución OK', k.conEjecucion&&k.ejecTodoOk===k.conEjecucion?'verde':''],
+    ['Novedades de góndola', num(k.refsConNovedad), num(k.agotados)+' agotadas · '+num(k.sinPrecio)+' sin precio · '+num(k.enBodega)+' bodega', k.refsConNovedad?'alerta':'']
   ];
   $('kpis').innerHTML = t.map(function(x){ return '<div class="kpi '+(x[3]||'')+'"><span>'+x[0]+'</span><b>'+x[1]+'</b><em>'+x[2]+'</em></div>'; }).join('');
 }
@@ -551,7 +556,12 @@ function tarjeta(v, i){
     '<div class="horas"><span>🟢 Ingreso <b>'+hora(v.ingreso)+'</b></span><span>🔴 Salida <b>'+(v.salida?hora(v.salida):'—')+'</b></span>'+(v.minutos!=null?'<span>⏱ '+dur(v.minutos)+'</span>':'')+'</div>'+
     '<div class="mets"><div class="met"><b>'+v.unidades+'</b><span>unidades</span></div><div class="met"><b>'+v.botellas+'</b><span>botellas</span></div><div class="met"><b>'+v.impactos+'</b><span>impactos</span></div><div class="met"><b>'+v.voz.length+'</b><span>encuestas</span></div></div>'+
     (v.productos.length ? '<div class="vinos">'+vinosMini(v.productos)+'</div>' : '<div class="vinos" style="font-size:12px;color:var(--ink2)">'+(v.venta==='No' ? '❌ Sin venta: '+esc(v.motivoNoVenta||'sin motivo') : (v.venta ? '' : '⏳ Ventas aún no reportadas'))+'</div>')+
-  '</div>';
+  chipEjec(v)+'</div>';
+}
+function chipEjec(v){
+  var e = v.ejec; if(!e || !e.hecho) return '<div class="ejec-chip no">🛒 Ejecución: sin reportar</div>';
+  if(e.todoOk) return '<div class="ejec-chip">🛒 Góndola en orden'+(e.pac.length?' · '+e.pac.length+' exhibición adicional':'')+'</div>';
+  return '<div class="ejec-chip nov">⚠️ '+e.novedades.length+' novedad'+(e.novedades.length>1?'es':'')+' de góndola: '+esc(e.novedades.slice(0,2).map(function(n){ return n.producto.replace(/ 750 ?ml/,''); }).join(', '))+(e.novedades.length>2?'…':'')+'</div>';
 }
 function pintarLista(){
   $('nEquipo').textContent = D.totalVisitas;
@@ -578,6 +588,7 @@ function pintarRanking(){
     D.porAsesor.map(function(g){ return '<tr class="click" data-asesor="'+esc(g.clave)+'"><td><b>'+esc(g.nombre)+'</b></td><td class="n">'+g.visitas+'</td><td class="n">'+g.dias+'</td><td class="n"><b>'+g.unidades+'</b></td><td class="n">'+g.impactos+'</td><td class="n">'+(g.promedioMin!=null?dur(g.promedioMin):'—')+'</td></tr>'; }).join('')+'</table></div></div>';
   h += '<div class="bloque"><h3>Puntos de venta</h3><div class="tabla"><table><tr><th>PDV</th><th>Ciudad</th><th class="n">Visitas</th><th class="n">Und</th><th>Última</th></tr>'+
     D.porPdv.map(function(g){ return '<tr class="click" data-pdv="'+esc(g.clave)+'"><td><b>'+esc(g.clave)+'</b></td><td>'+esc(g.ciudad)+'</td><td class="n">'+g.visitas+'</td><td class="n"><b>'+g.unidades+'</b></td><td>'+fechaCorta(g.ultima.slice(0,10))+'</td></tr>'; }).join('')+'</table></div></div>';
+  if((D.novedadesPorProducto||[]).length) h += '<div class="bloque"><h3>Productos con novedades en góndola</h3><div class="tabla"><table><tr><th>Producto</th><th class="n">Veces</th><th class="n">PDV</th></tr>'+D.novedadesPorProducto.map(function(x){ return '<tr><td><b>'+esc(x.producto)+'</b></td><td class="n">'+x.veces+'</td><td class="n">'+x.pdvs+'</td></tr>'; }).join('')+'</table></div></div>';
   if(D.motivosNoVenta.length) h += '<div class="bloque"><h3>Motivos de no venta</h3>'+barras(D.motivosNoVenta,'veces','',false)+'</div>';
   $('ranking').innerHTML = h;
 }
@@ -628,7 +639,7 @@ function pintarMapa(){
 // ---------- DETALLE ----------
 function abrirDetalle(v){
   var mapaMini = v.lat!=null ? '<iframe class="mapa-mini" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox='+(v.lng-0.004)+','+(v.lat-0.003)+','+(v.lng+0.004)+','+(v.lat+0.003)+'&layer=mapnik&marker='+v.lat+','+v.lng+'"></iframe><div class="lin"><span>Coordenadas</span><b><a href="https://www.google.com/maps?q='+v.lat+','+v.lng+'" target="_blank">'+v.lat.toFixed(5)+', '+v.lng.toFixed(5)+' ↗</a></b></div>'+(v.precision?'<div class="lin"><span>Precisión GPS</span><b>'+esc(v.precision)+' m</b></div>':'') : '<div class="vacio" style="padding:14px">Sin ubicación registrada</div>';
-  var mods = ['ingreso','ventas','degustaciones','premios','voz','competencia','salida'], nom = {ingreso:'Ingreso',ventas:'Ventas',degustaciones:'Degustación',premios:'Obsequios',voz:'Voz consumidor',competencia:'Competencia',salida:'Salida'};
+  var mods = ['ingreso','ejecucion','ventas','degustaciones','premios','voz','competencia','salida'], nom = {ingreso:'Ingreso',ejecucion:'Ejecución',ventas:'Ventas',degustaciones:'Degustación',premios:'Obsequios',voz:'Voz consumidor',competencia:'Competencia',salida:'Salida'};
   var lista = function(items, f){ return items.length ? items.map(f).join('') : '<div class="lin"><span>Sin registros</span></div>'; };
   var html = '<div class="hoja-top">'+(v.fotoIngreso?'<img class="ava" src="'+esc(v.fotoIngreso)+'" alt="">':'<div class="ava">'+iniciales(v.asesor)+'</div>')+'<div><b>'+esc(v.asesor)+'</b><span>'+esc(v.pdv)+' · '+esc(v.ciudad)+' · '+fechaCorta(v.dia)+'</span></div><button class="ibtn cerrar" style="color:var(--vino);border-color:var(--line)" data-cerrar="1">✕</button></div>'+
   '<div class="hoja-c">'+
@@ -637,6 +648,14 @@ function abrirDetalle(v){
     '<figure>'+(v.fotoSalida?'<img src="'+esc(v.fotoSalida)+'" data-zoom="'+esc(v.fotoSalida)+'" data-titulo="Salida · '+esc(v.asesor)+'" alt="">':'<div class="sinfoto">'+(v.estado==='en_pdv'?'Aún en el punto':'Sin foto de salida')+'</div>')+'<figcaption>🔴 Salida <b>'+(v.salida?hora(v.salida):'—')+'</b>'+(v.minutos!=null?' · '+dur(v.minutos):'')+'</figcaption></figure></div>'+
     '<div class="sec"><h4>Módulos reportados</h4><div class="mods">'+mods.map(function(m){ return '<span class="mod '+(v.modulos.indexOf(m)>=0?'ok':'')+'">'+(v.modulos.indexOf(m)>=0?'✓ ':'')+nom[m]+'</span>'; }).join('')+'</div></div>'+
     '<div class="sec"><h4>Ubicación</h4>'+mapaMini+'</div>'+
+    '<div class="sec"><h4>Ejecución en el punto'+(v.ejec.cadena?' · '+esc(v.ejec.cadena):'')+'</h4>'+(!v.ejec.hecho?'<div class="lin"><span>Aún no reportada</span></div>':
+      '<div class="lin"><span>Surtido y precios</span><b>'+(v.ejec.todoOk?'✅ Todo en orden':'⚠️ '+v.ejec.novedades.length+' con novedad')+'</b></div>'+
+      v.ejec.novedades.map(function(n){ return '<div class="lin"><span>'+esc(n.producto)+'</span><b>'+esc(n.estado)+'</b></div>'; }).join('')+
+      '<div class="lin"><span>Exhibiciones adicionales</span><b>'+(v.ejec.pacHay==='Si'?v.ejec.pac.map(function(p){ return esc(p.tipo)+' ('+esc(p.estado)+')'; }).join('; '):(v.ejec.pacHay==='No'?'No · '+esc(v.ejec.pacMotivoNo||'—'):'—'))+'</b></div>'+
+      (v.ejec.caras!=null?'<div class="lin"><span>Caras en góndola</span><b>'+v.ejec.caras+'</b></div>':'')+
+      (v.ejec.lineal?'<div class="lin"><span>Lineal ordenado</span><b>'+esc(v.ejec.lineal)+'</b></div>':'')+
+      (v.ejec.fotoExito?'<div class="lin"><span>Foto de éxito</span></div><img src="'+esc(v.ejec.fotoExito)+'" data-zoom="'+esc(v.ejec.fotoExito)+'" data-titulo="Foto de éxito · '+esc(v.pdv)+'" style="width:100%;border-radius:12px;margin:4px 0;cursor:zoom-in" alt="">':'')+
+      (v.ejec.obs?'<div class="lin"><span>Observaciones</span><b>'+esc(v.ejec.obs)+'</b></div>':''))+'</div>'+
     '<div class="sec"><h4>Ventas · '+v.unidades+' unidades</h4>'+(v.venta==='No'?'<div class="lin"><span>Sin venta</span><b>'+esc(v.motivoNoVenta)+'</b></div>':'')+lista(v.productos, function(p){ var im=imgVino(p.producto); return '<div class="lin" style="align-items:center"><span style="display:flex;align-items:center;gap:8px">'+(im?'<img src="'+im+'" data-zoom="'+im+'" data-titulo="'+esc(p.producto)+'" style="width:34px;height:34px;object-fit:contain;mix-blend-mode:multiply;cursor:zoom-in">':'')+esc(p.producto)+'</span><b>'+p.cantidad+' und</b></div>'; })+'</div>'+
     '<div class="sec"><h4>Degustación · '+v.botellas+' botellas · '+v.impactos+' impactos</h4>'+(v.degustacion==='No'?'<div class="lin"><span>No hubo</span><b>'+esc(v.motivoNoDegustacion)+'</b></div>':'')+lista(v.degustados, function(p){ return '<div class="lin"><span>'+esc(p.producto)+'</span><b>'+p.botellas+' bot</b></div>'; })+'</div>'+
     '<div class="sec"><h4>Obsequios · '+v.obsequiosTotal+'</h4>'+lista(v.obsequios, function(p){ return '<div class="lin"><span>'+esc(p.producto)+'</span><b>'+p.cantidad+'</b></div>'; })+'</div>'+
@@ -669,9 +688,9 @@ function rKpis(k){
   var cobertura = k.pdvTotal ? Math.round(k.pdvVisitados/k.pdvTotal*100) : 0;
   var uno = [['Unidades vendidas', num(k.unidades), 'conversión de venta '+k.conversion+'%'], ['Gestiones', num(k.visitas), num(k.asesores)+' asesores'],
              ['Impactos', num(k.impactos), num(k.botellas)+' botellas degustadas'], ['Cobertura PDV', cobertura+'%', k.pdvVisitados+' de '+k.pdvTotal+' puntos']];
-  var dos = [['Jornadas cerradas', k.cerradas], ['Jornadas abiertas', k.enPdv], ['Obsequios', k.obsequios], ['Encuestas', k.encuestas], ['Con competencia', k.competencia], ['Sin foto de salida', k.sinFotoSalida]];
+  var dos = [['Jornadas cerradas', k.cerradas], ['Jornadas abiertas', k.enPdv], ['Obsequios', k.obsequios], ['Encuestas', k.encuestas], ['Con competencia', k.competencia], ['Sin foto de salida', k.sinFotoSalida], ['Góndola en orden', k.ejecTodoOk+'/'+k.conEjecucion], ['Referencias con novedad', k.refsConNovedad], ['Exhibiciones adicionales', k.exhibiciones]];
   return '<div class="rp-kpi1">'+uno.map(function(x){ return '<div><span>'+x[0]+'</span><b>'+x[1]+'</b><em>'+x[2]+'</em></div>'; }).join('')+'</div>'+
-         '<div class="rp-kpi2">'+dos.map(function(x){ return '<div><b>'+num(x[1])+'</b><span>'+x[0]+'</span></div>'; }).join('')+'</div>';
+         '<div class="rp-kpi2">'+dos.map(function(x){ return '<div><b>'+(typeof x[1]==='string'?x[1]:num(x[1]))+'</b><span>'+x[0]+'</span></div>'; }).join('')+'</div>';
 }
 function rDestacados(persona){
   var d = [], al = [], k = D.kpis;
@@ -683,6 +702,7 @@ function rDestacados(persona){
   if(D.desde===D.hasta && k.sinReporte) al.push(['⚠️','Sin reporte', k.sinReporte+' asesor'+(k.sinReporte>1?'es':'')+' del equipo reciente']);
   if(k.sinFotoSalida) al.push(['📷','Sin foto de salida', k.sinFotoSalida+' jornada'+(k.sinFotoSalida>1?'s':'')+' cerrada'+(k.sinFotoSalida>1?'s':'')]);
   var sinVenta = D.visitas.filter(function(v){ return v.venta==='No'; }).length; if(sinVenta) al.push(['🛒','Gestiones sin venta', sinVenta+(D.motivosNoVenta[0]?' · motivo principal: '+esc(D.motivosNoVenta[0].motivo):'')]);
+  if(k.refsConNovedad) al.push(['🛒','Novedades de góndola', k.refsConNovedad+' referencia'+(k.refsConNovedad>1?'s':'')+' ('+k.agotados+' agotadas, '+k.sinPrecio+' sin precio, '+k.enBodega+' en bodega)']);
   if(k.competencia) al.push(['🔎','Competencia activa', k.competencia+' gestión'+(k.competencia>1?'es':'')+' con actividad']);
   var items = d.map(function(x){ return '<div><i>'+x[0]+'</i><span><b>'+x[1]+'</b><p>'+x[2]+'</p></span></div>'; })
     .concat(al.map(function(x){ return '<div class="al"><i>'+x[0]+'</i><span><b>'+x[1]+'</b><p>'+x[2]+'</p></span></div>'; }));
@@ -714,13 +734,15 @@ function rVisita(v, completo){
   var foto = function(src, lbl){ return '<figure>'+(src?'<img src="'+esc(src)+'">':'<div class="sf">Sin foto</div>')+'<figcaption>'+lbl+'</figcaption></figure>'; };
   var ventas = v.productos.length ? v.productos.map(function(p){ var im=imgVino(p.producto); return '<span class="rp-vm">'+(im?'<img src="'+im+'">':'')+esc(p.producto)+' <b>×'+p.cantidad+'</b></span>'; }).join('') : (v.venta==='No' ? 'Sin venta — '+esc(v.motivoNoVenta||'sin motivo') : '<span class="rp-vacio">No reportó ventas</span>');
   var deg = v.degustados.length ? v.degustados.map(function(p){ return esc(p.producto)+' ('+p.botellas+' bot)'; }).join(', ') : (v.degustacion==='No' ? 'No hubo — '+esc(v.motivoNoDegustacion||'') : '<span class="rp-vacio">Sin registro</span>');
-  var mods = [['ingreso','Ingreso'],['ventas','Ventas'],['degustaciones','Degustación'],['premios','Obsequios'],['voz','Voz'],['competencia','Competencia'],['salida','Salida']]
+  var mods = [['ingreso','Ingreso'],['ejecucion','Ejecución'],['ventas','Ventas'],['degustaciones','Degustación'],['premios','Obsequios'],['voz','Voz'],['competencia','Competencia'],['salida','Salida']]
     .map(function(m){ var ok = v.modulos.indexOf(m[0])>=0; return '<span class="rp-mod '+(ok?'ok':'')+'">'+(ok?'✓ ':'')+m[1]+'</span>'; }).join('');
   var fila = function(t, val){ return '<dt>'+t+'</dt><dd>'+val+'</dd>'; };
   return '<article class="rp-vis"><div class="rp-vis-h"><b>'+esc(v.asesor)+'</b><span class="lug">'+esc(v.pdv)+' · '+esc(v.ciudad)+'</span><span class="rp-pill" style="background:#C9A24A;color:#2A0819">'+fechaCorta(v.dia)+'</span>'+estado+'</div>'+
     '<div class="rp-vis-b"><div class="rp-fotos">'+foto(v.fotoIngreso,'Ingreso · '+hora(v.ingreso))+foto(v.fotoSalida,'Salida · '+(v.salida?hora(v.salida):'—'))+'</div><div>'+
       '<div class="rp-chips"><div><b>'+v.unidades+'</b>unidades</div><div><b>'+v.botellas+'</b>botellas</div><div><b>'+v.impactos+'</b>impactos</div><div><b>'+v.obsequiosTotal+'</b>obsequios</div><div><b>'+v.voz.length+'</b>encuestas</div>'+(v.minutos!=null?'<div><b>'+dur(v.minutos)+'</b>jornada</div>':'')+'</div>'+
       '<dl class="rp-f">'+fila('Ventas', ventas)+fila('Degustación', deg)+
+        (v.ejec && v.ejec.hecho ? fila('Ejecución', (v.ejec.todoOk ? 'Góndola en orden' : v.ejec.novedades.map(function(n){ return esc(n.producto)+' — <b>'+esc(n.estado)+'</b>'; }).join('<br>'))+'<br>Exhibiciones adicionales: '+(v.ejec.pacHay==='Si' ? v.ejec.pac.map(function(p){ return esc(p.tipo)+' ('+esc(p.estado)+')'; }).join('; ') : (v.ejec.pacHay==='No' ? 'No' : '—'))+(v.ejec.caras!=null?' · '+v.ejec.caras+' caras':'')) : '')+
+        (completo && v.ejec && v.ejec.fotoExito ? fila('Foto de éxito', '<img src="'+esc(v.ejec.fotoExito)+'" style="max-width:62mm;border-radius:2mm">') : '')+
         (v.obsequios.length ? fila('Obsequios', v.obsequios.map(function(o){ return esc(o.producto)+' '+o.cantidad; }).join(', ')) : '')+
         (completo && v.voz.length ? fila('Consumidor', v.voz.map(function(c){ return esc([c.vino, c.ocasion, c.percepcion].filter(Boolean).join(' · '))+(c.comentario?' — “'+esc(c.comentario)+'”':''); }).join('<br>')) : '')+
         fila('Competencia', esc(v.competencia||'—')+(v.evidencias.length?' · '+v.evidencias.map(function(e){ return esc([e.tipo,e.marca].filter(Boolean).join(' ')); }).join('; '):''))+
@@ -749,6 +771,7 @@ function reporteGrupo(){
   h += '<section class="rp-sec"><h2>Ventas por vino</h2>' + rBarrasVino() + '</section>';
   if(!persona && D.porAsesor.length) h += '<section class="rp-sec"><h2>Desempeño por asesor</h2>' + rTablaAsesores() + '</section>';
   if(D.porPdv.length > 1 || persona) h += '<section class="rp-sec"><h2>Puntos de venta</h2>' + rTablaPdv() + '</section>';
+  if((D.novedadesPorProducto||[]).length) h += '<section class="rp-sec"><h2>Productos con novedades en góndola</h2><table><thead><tr><th>Producto</th><th class="n">Veces</th><th class="n">PDV afectados</th></tr></thead><tbody>'+D.novedadesPorProducto.slice(0,20).map(function(x){ return '<tr><td><b>'+esc(x.producto)+'</b></td><td class="n">'+x.veces+'</td><td class="n">'+x.pdvs+'</td></tr>'; }).join('')+'</tbody></table></section>';
   h += rAlertas();
   h += '<section class="rp-sec rp-salto"><h2>Detalle de gestiones</h2>' + (D.visitas.length < D.totalVisitas ? '<p class="rp-vacio" style="margin-bottom:3mm">Se muestran las '+D.visitas.length+' gestiones más recientes de '+D.totalVisitas+'. Acota con los segmentadores para ver el resto.</p>' : '') +
        (D.visitas.map(function(v){ return rVisita(v, !!persona || D.visitas.length <= 15); }).join('') || '<p class="rp-vacio">Sin gestiones con estos filtros.</p>') + '</section>';
