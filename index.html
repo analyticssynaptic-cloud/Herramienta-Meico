@@ -296,6 +296,44 @@
   .zoom-ctl button[data-z="0"]{font-size:14px;padding:0 16px}
   .combo-img{width:44px;height:44px;object-fit:contain;mix-blend-mode:multiply;flex-shrink:0;background:#fff;border-radius:10px}
   .card{border:1px solid rgba(201,162,74,.14)}
+
+  /* EJECUCIÓN EN EL PUNTO */
+  .exe-bloque{border:1.5px solid var(--line);border-radius:var(--r-lg);padding:14px;margin-bottom:14px;background:#fff}
+  .exe-h{display:flex;align-items:center;gap:9px;font-family:'Playfair Display',Georgia,serif;font-size:16px;font-weight:700;margin-bottom:8px;color:var(--ink)}
+  .exe-n{width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font:800 13px/26px Inter,sans-serif;text-align:center;flex-shrink:0}
+  .exe-p{font-size:12.5px;color:var(--ink-soft);margin-bottom:10px}
+  .exe-resumen{margin:10px 0;padding:9px 12px;border-radius:var(--r-md);background:var(--warn-soft);color:#8a5a0d;font-size:12.5px;font-weight:600}
+  .exe-resumen.ok{background:var(--success-soft);color:var(--success)}
+  details.exe-marca{border:1.5px solid var(--line);border-radius:var(--r-md);margin-bottom:8px;overflow:hidden;background:#FFFCFA}
+  details.exe-marca.tiene{border-color:#e0a24a}
+  .exe-marca summary{list-style:none;display:flex;align-items:center;gap:8px;padding:12px 13px;cursor:pointer;font-weight:700;font-size:14px;min-height:48px}
+  .exe-marca summary::-webkit-details-marker{display:none}
+  .exe-marca summary::after{content:'\25BE';margin-left:4px;color:var(--brand);transition:transform .2s}
+  .exe-marca[open] summary::after{transform:rotate(180deg)}
+  .exe-mn{flex:1;min-width:0}
+  .exe-mc{background:var(--brand-soft);color:var(--brand);border-radius:12px;padding:1px 8px;font-size:11.5px}
+  .exe-nov{background:#fdf3e2;color:#a8630a;border-radius:12px;padding:2px 9px;font-size:11.5px;white-space:nowrap}
+  .exe-okm{color:var(--success);font-weight:800}
+  .exe-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:#fff;padding:9px 12px;cursor:pointer;min-height:56px;font-family:inherit}
+  .exe-row img,.exe-ic{width:38px;height:38px;object-fit:contain;mix-blend-mode:multiply;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--brand)}
+  .exe-nm{flex:1;min-width:0;font-size:13px;line-height:1.25;color:var(--ink)}
+  .exe-st{flex-shrink:0;font-size:11.5px;font-weight:800;color:var(--success);background:var(--success-soft);border-radius:14px;padding:4px 9px;white-space:nowrap}
+  .exe-row.est-sp .exe-st,.exe-row.est-bo .exe-st{background:#fdf3e2;color:#a8630a}
+  .exe-row.est-ag .exe-st{background:var(--error-soft);color:var(--error)}
+  .exe-row.est-ns .exe-st{background:#f1ecee;color:var(--ink-soft)}
+  .estado-opts{display:grid;gap:9px;padding:6px 0 4px;overflow-y:auto}
+  .estado-opt{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px solid var(--line-strong);border-radius:var(--r-md);background:#fff;font-size:14.5px;font-weight:700;text-align:left;cursor:pointer;min-height:56px;font-family:inherit;color:var(--ink)}
+  .estado-opt.on{border-color:var(--brand);background:var(--brand-soft)}
+  .estado-opt .em{font-size:22px;width:30px;text-align:center}
+  .estado-opt small{display:block;font-weight:500;font-size:11.5px;color:var(--ink-soft)}
+  .combo-chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;flex-shrink:0}
+  .combo-chips::-webkit-scrollbar{display:none}
+  .combo-chips:empty{display:none}
+  .combo-chip{flex-shrink:0;border:1.5px solid var(--line-strong);background:#fff;border-radius:20px;padding:8px 13px;font-size:12.5px;font-weight:700;color:var(--ink-soft);cursor:pointer;white-space:nowrap;font-family:inherit;min-height:38px}
+  .combo-chip i{font-style:normal;opacity:.7;margin-left:3px}
+  .combo-chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .combo-sub{display:block;font-size:11.5px;color:var(--ink-soft);margin-top:1px}
+  .combo-txt{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -304,6 +342,7 @@
   <symbol id="i-drop" viewBox="0 0 24 24"><path d="M8 2h8l-.6 6.2A3.4 3.4 0 0 1 12 11.4a3.4 3.4 0 0 1-3.4-3.2Z"/><line x1="12" y1="11.4" x2="12" y2="20"/><line x1="8" y1="21" x2="16" y2="21"/></symbol>
   <symbol id="i-wine" viewBox="0 0 24 24"><path d="M8 2h8l-.6 6.2A3.4 3.4 0 0 1 12 11.4a3.4 3.4 0 0 1-3.4-3.2Z"/><line x1="12" y1="11.4" x2="12" y2="20"/><line x1="8" y1="21" x2="16" y2="21"/></symbol>
   <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+  <symbol id="i-shelf" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="8" y1="9" x2="8" y2="6"/><line x1="13" y1="9" x2="13" y2="5"/><line x1="17" y1="15" x2="17" y2="12"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
   <symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.2"/><line x1="14" y1="10" x2="18" y2="10"/><line x1="14" y1="14" x2="18" y2="14"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0122 16.92z"/></symbol>
@@ -523,6 +562,74 @@
     </div>
   </section>
 
+  <!-- EJECUCIÓN EN EL PUNTO -->
+  <section class="mod" data-mod="ejecucion">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-chip"><svg class="icon icon-lg"><use href="#i-shelf"/></svg></div>
+        <div class="card-head-text"><div class="card-title">Ejecución en el punto</div><div class="card-sub">Surtido, precios y exhibiciones</div></div>
+        <span class="saved-badge" id="badge-ejecucion"><svg class="icon icon-sm"><use href="#i-check"/></svg>Guardado</span>
+      </div>
+      <div class="info-banner">
+        <div class="info-banner-title"><svg class="icon icon-sm"><use href="#i-pin"/></svg>Tu punto</div>
+        <div style="font-size:13px"><b id="ejecCadena">—</b></div>
+      </div>
+
+      <div class="exe-bloque" id="bloqueSurtido">
+        <div class="exe-h"><span class="exe-n">1</span>Surtido y precios</div>
+        <p class="exe-p">Mira la góndola. Si todo está exhibido y con precio, toca el botón verde. Si algo falla, marca <b>solo ese producto</b>.</p>
+        <button type="button" class="btn btn-success btn-block" id="btnTodoOk" onclick="ejecConfirmar()"><svg class="icon"><use href="#i-check"/></svg>Todo en orden</button>
+        <div class="exe-resumen" id="ejecResumen">Aún no has confirmado la revisión.</div>
+        <div id="listaEjecucion"></div>
+      </div>
+
+      <div class="exe-bloque" id="bloquePac">
+        <div class="exe-h"><span class="exe-n">2</span>Exhibiciones adicionales</div>
+        <div class="field"><label class="label label-req">¿Hay exhibiciones adicionales de Meico?</label>
+          <div class="opt-grid opt-grid-2">
+            <div class="opt"><input type="radio" name="pacHay" id="pacSiR" value="Si"><label for="pacSiR"><svg class="icon icon-sm chk"><use href="#i-check"/></svg>Sí</label></div>
+            <div class="opt"><input type="radio" name="pacHay" id="pacNoR" value="No"><label for="pacNoR"><svg class="icon icon-sm chk"><use href="#i-check"/></svg>No</label></div>
+          </div>
+        </div>
+        <div id="pacNo" style="display:none">
+          <div class="field" style="margin-bottom:0"><label class="label label-req" for="pacMotivoNo">¿Por qué no hay?</label>
+            <select id="pacMotivoNo" class="select"><option value="">Seleccionar</option><option>No está negociada en este punto</option><option>Perdimos el espacio</option><option>Está en montaje</option><option>Otro</option></select>
+          </div>
+        </div>
+        <div id="pacSi" style="display:none">
+          <div id="listaPac"></div>
+          <button type="button" class="btn btn-soft btn-block" onclick="agregarPac()"><svg class="icon icon-sm"><use href="#i-plus"/></svg>Agregar otra exhibición</button>
+        </div>
+      </div>
+
+      <div class="exe-bloque" id="bloqueGondola">
+        <div class="exe-h"><span class="exe-n">3</span>Góndola</div>
+        <div class="field"><label class="label" for="caras">Caras de Meico en la góndola de vinos <span style="font-weight:400;color:var(--muted)">(opcional)</span></label>
+          <input type="number" id="caras" class="input" min="0" inputmode="numeric" placeholder="Ej: 12"></div>
+        <div class="field" style="margin-bottom:0"><label class="label">¿Dejaste el lineal ordenado y frenteado?</label>
+          <div class="opt-grid" style="grid-template-columns:repeat(3,1fr)">
+            <div class="opt"><input type="radio" name="linealOrdenado" id="loSi" value="Si"><label for="loSi">Sí</label></div>
+            <div class="opt"><input type="radio" name="linealOrdenado" id="loNo" value="No"><label for="loNo">No</label></div>
+            <div class="opt"><input type="radio" name="linealOrdenado" id="loNa" value="No lo necesitaba"><label for="loNa" style="font-size:12px">Ya estaba</label></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="exe-bloque" id="bloqueExito">
+        <div class="exe-h"><span class="exe-n">4</span>Foto de éxito</div>
+        <p class="exe-p">Una foto de tu góndola o exhibición bien ejecutada.</p>
+        <div class="upload" id="uploadExito">
+          <input type="file" id="fileExito" accept="image/*" capture="environment">
+          <div id="defExito"><div class="upload-ic"><svg class="icon icon-lg"><use href="#i-camera"/></svg></div><div class="upload-t">Toma la foto de éxito</div><div class="upload-h">Obligatoria para guardar</div></div>
+          <div id="prevExito" style="display:none"><img id="imgExito" class="preview-img"><div class="preview-act"><button type="button" class="btn btn-outline btn-sm" onclick="event.stopPropagation();document.getElementById('fileExito').click()"><svg class="icon icon-sm"><use href="#i-upload"/></svg>Cambiar</button><button type="button" class="btn btn-danger btn-sm" onclick="event.stopPropagation();quitarFoto('exito')"><svg class="icon icon-sm"><use href="#i-trash"/></svg>Quitar</button></div></div>
+        </div>
+        <div class="field" style="margin:14px 0 0"><label class="label" for="ejecucionObservaciones">Observaciones <span style="font-weight:400;color:var(--muted)">(opcional)</span></label><textarea id="ejecucionObservaciones" class="textarea" placeholder="Algo que el supervisor deba saber de este punto"></textarea></div>
+      </div>
+
+      <div class="save-row"><button class="btn btn-primary btn-block" onclick="guardarModulo('ejecucion')"><svg class="icon"><use href="#i-save"/></svg>Guardar Ejecución</button></div>
+    </div>
+  </section>
+
   <!-- VENTAS -->
   <section class="mod" data-mod="ventas">
     <div class="card">
@@ -695,7 +802,15 @@
 <div class="combosheet" id="combosheet">
   <div class="combosheet-h"><b id="combosheetTitulo">Selecciona</b><button type="button" class="combosheet-close" onclick="cerrarCombo()"><svg class="icon icon-sm"><use href="#i-x"/></svg></button></div>
   <div class="combosheet-search"><svg class="icon"><use href="#i-search"/></svg><input type="text" id="comboSearch" placeholder="Buscar..." oninput="filtrarCombo()" autocomplete="off"></div>
+  <div class="combo-chips" id="comboChips"></div>
   <div class="combosheet-list" id="comboLista"></div>
+</div>
+
+<!-- HOJA: ESTADO DE UN PRODUCTO EN LA GÓNDOLA -->
+<div class="combosheet-bd" id="estadoBd" onclick="cerrarEstado()"></div>
+<div class="combosheet" id="estadoSheet">
+  <div class="combosheet-h"><b id="estadoTitulo">Estado del producto</b><button type="button" class="combosheet-close" onclick="cerrarEstado()"><svg class="icon icon-sm"><use href="#i-x"/></svg></button></div>
+  <div class="estado-opts" id="estadoOpts"></div>
 </div>
 
 <!-- BOTTOM NAV -->
@@ -968,6 +1083,8 @@ function aplicarRespuestaEnviada(payload, data, desdeCola){
     if (data.asesorNombre && data.asesorNombre !== getAsesorNombre()) { const el = document.getElementById('asesorNombreTexto'); if (el) el.value = data.asesorNombre; asesorSel.nombre = data.asesorNombre; onIdentChange(); }
     if (data.fotoIngresoURL) { fotoIngresoURL = data.fotoIngresoURL; if (fotoIngreso === g.fotoIngreso) fotoIngreso = ''; }
     if (data.fotoSalidaURL) { fotoSalidaURL = data.fotoSalidaURL; if (fotoSalida === g.fotoSalida) fotoSalida = ''; }
+    if (data.fotoPremiosURL) { fotoPremiosURL = data.fotoPremiosURL; if (fotoPremios === g.fotoPremios) fotoPremios = ''; }
+    if (data.fotoExitoURL) { fotoExitoURL = data.fotoExitoURL; if (fotoExito === g.fotoExito) fotoExito = ''; }
     persistir(); persistirFotos();
   }
   if (desdeCola) {
@@ -1036,7 +1153,7 @@ function mostrarMensajeCierreNocturno(){
   let t = null; try { t = localStorage.getItem(LS_LOGOUT_MSG); localStorage.removeItem(LS_LOGOUT_MSG); } catch (e) {}
   if (t && (Date.now() - Number(t)) < 12 * 3600000) setTimeout(function(){ toast('Tu sesión se cerró automáticamente a las 11:00 p. m. Inicia sesión de nuevo.', true, 6000); }, 600);
 }
-const PARAM_CACHE_KEY = 'meiconavidad_param_cache_v1';
+const PARAM_CACHE_KEY = 'meiconavidad_param_cache_v2';
 const PARAM_CACHE_TTL_MS = 5 * 60 * 1000; /* igual al TTL del caché del backend */
 
 // Fotos y ficha de cada vino (productos/<id>.jpg). Se reconoce el vino por palabras clave del nombre de la hoja SKU.
@@ -1056,7 +1173,7 @@ const VINOS = {
   'mucho-mas-negra': {tipo:'Tinto · Blend', linea:'Mucho Más', origen:'España'},
   'mucho-mas-blanca': {tipo:'Tinto · Blend', linea:'Mucho Más', origen:'España'}
 };
-function idVino(nombre){
+function idVino(nombre){ if(/reserv/i.test(nombre||'')) return '';
   const t=(nombre||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   if(/nuit/.test(t)){ if(/black/.test(t)) return 'nuit-doree-black-ice'; if(/blanc|sec\b|seco/.test(t)&&!/ros/.test(t)) return 'nuit-doree-blanco-sec-ice'; return 'nuit-doree-rose-demisec-ice'; }
   if(/lambrusco|botticello|boticello/.test(t)){ if(/bianco|blanc/.test(t)) return 'lambrusco-bianco-dolce'; if(/rosso|tinto/.test(t)) return 'lambrusco-rosso-dolce'; return 'lambrusco-rosato-dolce'; }
@@ -1094,9 +1211,12 @@ function abrirZoom(src, titulo){
 window.abrirZoom = abrirZoom;
 function fichaVino(nombre){
   if(!nombre) return '';
-  const id=idVino(nombre), d=VINOS[id]||{};
+  const id=idVino(nombre), d=VINOS[id]||{}, it=(typeof itemPortafolio==='function'&&itemPortafolio(nombre))||{};
+  const esVino=!!id || it.c==='Vinos y espumosos';
+  const tipo=d.tipo||it.c||'', sub=d.origen ? (d.linea+' · '+d.origen) : (it.m||'');
   return '<div class="vino-ficha">'+(id?'<img src="productos/'+id+'.jpg" alt="Ver en grande" loading="lazy" class="zoomable" data-zoom="productos/'+id+'.jpg" data-titulo="'+escAttr(nombre)+'">':'<div class="vino-ficha-sin"><svg class="icon icon-lg"><use href="#i-wine"/></svg></div>')+
-    '<div class="vino-ficha-t"><b>'+escHtml(nombre)+'</b>'+(d.tipo?'<span>'+escHtml(d.tipo)+'</span>':'')+(d.origen?'<em>'+escHtml(d.linea)+' · '+escHtml(d.origen)+'</em>':'')+'<button type="button" class="btn-speech" data-vino="'+escAttr(nombre)+'">💬 Speech para vender</button></div></div>';
+    '<div class="vino-ficha-t"><b>'+escHtml(nombre)+'</b>'+(tipo?'<span>'+escHtml(tipo)+'</span>':'')+(sub?'<em>'+escHtml(sub)+'</em>':'')+
+    (esVino?'<button type="button" class="btn-speech" data-vino="'+escAttr(nombre)+'">💬 Speech para vender</button>':'')+'</div></div>';
 }
 
 // ===== VOZ: elige la voz en español más natural del dispositivo y nunca lee emojis/íconos =====
@@ -1149,6 +1269,7 @@ window.VOZ = VOZ;
 window.VINOS = VINOS; window.idVino = idVino;
 const MODS = [
   {id:'ingreso',     icon:'i-pin',    label:'Ingreso',     gate:false},
+  {id:'ejecucion',   icon:'i-shelf',  label:'Ejecución',   gate:true},
   {id:'ventas',      icon:'i-cart',   label:'Ventas',      gate:true},
   {id:'degustaciones', icon:'i-wine', label:'Degustación', gate:true},
   {id:'premios',     icon:'i-gift',   label:'Obsequios',   gate:true},
@@ -1170,7 +1291,7 @@ const EDADES = ['18-25','26-35','36-45','46-55','56+'];
 const GENEROS = ['Femenino','Masculino','Prefiere no decir'];
 const TIPOS_ACTIVIDAD_COMPETENCIA = ['Exhibición especial','Descuento / Promoción','Degustación / Impulso','Mercaderista en el punto','Otro'];
 
-let parametrizacion = { pdvs:[], pdvCiudad:{}, pdvsPorCiudad:{}, skus:[], degustaciones:[], premios:[] };
+let parametrizacion = { pdvs:[], pdvCiudad:{}, pdvsPorCiudad:{}, pdvCadena:{}, portafolio:[], skus:[], degustaciones:[], premios:[] };
 let todosLosUsuarios = [];
 let modoManual = false;
 let registroId = '';
@@ -1182,6 +1303,8 @@ let esUsuarioEspecial = false;
 let fotoIngreso = '', fotoIngresoURL = '';
 let fotoSalida = '', fotoSalidaURL = '';
 let fotoPremios = '', fotoPremiosURL = '';
+let fotoExito = '', fotoExitoURL = '';
+let ejecEstados = {}, ejecConfirmado = false, pacList = [];
 let ventasList = [], degustacionesList = [], vozList = [], competenciaList = [], premiosEntregados = [];
 let asesorSel = { nombre:'', documento:'', telefono:'' };
 let pendAsesorNombre = null, pendPDV = null, pendCiudad = null;
@@ -1202,6 +1325,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('fileIngreso').addEventListener('change', e => leerFotoSimple(e, 'ingreso'));
   document.getElementById('fileSalida').addEventListener('change', e => leerFotoSimple(e, 'salida'));
   document.getElementById('filePremios').addEventListener('change', e => leerFotoSimple(e, 'premios'));
+  document.getElementById('fileExito').addEventListener('change', e => leerFotoSimple(e, 'exito'));
+  document.querySelectorAll('input[name="pacHay"]').forEach(r => r.addEventListener('change', onPacChange));
 
   let pt; const persistDeb = () => { clearTimeout(pt); pt=setTimeout(persistir, 600); };
   document.addEventListener('input', persistDeb);
@@ -1231,7 +1356,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function puedeNavegar(id){ return id==='ingreso' || !!saved['ingreso']; }
 function goTo(id){
   if(!puedeNavegar(id)){ toast('Completa el Ingreso (con foto) para desbloquear los demás módulos', true); return; }
-  current=id; renderNav(); closeModGrid(); if(id==='salida') renderResumen();
+  current=id; renderNav(); closeModGrid(); if(id==='salida') renderResumen(); if(id==='ejecucion') renderEjecucion();
 }
 function renderNav(){
   document.querySelectorAll('.mod').forEach(el => el.classList.toggle('active', el.dataset.mod===current));
@@ -1282,7 +1407,7 @@ function actualizarUsuarioEspecial(){
   esUsuarioEspecial = false;
   const chip = document.getElementById('chipCatalogo');
   const pCat = document.getElementById('pCatalogo');
-  const texto = 'Vinos Meico ('+((parametrizacion.skus||[]).length)+' referencias)';
+  const texto = 'Portafolio Meico ('+((parametrizacion.skus||[]).length)+' productos)';
   if(chip) chip.textContent = texto;
   if(pCat) pCat.textContent = texto;
 }
@@ -1393,6 +1518,14 @@ function aplicarGestionRemota(registroIdRecuperado, g){
   fotoIngreso=''; fotoIngresoURL=g.fotoIngresoURL||''; aplicarFoto('ingreso', fotoIngresoURL);
   fotoSalida=''; fotoSalidaURL=g.fotoSalidaURL||''; aplicarFoto('salida', fotoSalidaURL);
   fotoPremios=''; fotoPremiosURL=g.fotoPremiosURL||''; aplicarFoto('premios', fotoPremiosURL);
+  fotoExito=''; fotoExitoURL=g.fotoExitoURL||''; aplicarFoto('exito', fotoExitoURL);
+  ejecEstados={}; (g.ejecucionNovedades||[]).forEach(n=>{ const cod=Object.keys(EST_EJEC).find(k=>EST_EJEC[k].t===n.estado); if(cod) ejecEstados[n.producto]=cod; });
+  ejecConfirmado=String(g.modulosGuardados||'').indexOf('ejecucion')>=0;
+  pacList=(Array.isArray(g.pacExhibiciones)?g.pacExhibiciones:[]).map(x=>Object.assign({id:uid('pac')},x));
+  setRadio('pacHay', g.pacHay); onPacChange(); renderPac(); setRadio('linealOrdenado', g.linealOrdenado);
+  if(g.pacMotivoNo!=null){ const el=document.getElementById('pacMotivoNo'); if(el) el.value=g.pacMotivoNo; }
+  document.getElementById('caras').value=(g.caras!=null?g.caras:''); document.getElementById('ejecucionObservaciones').value=g.ejecucionObservaciones||'';
+  renderEjecucion();
   ubicacion = { lat:g.latitud||null, lng:g.longitud||null, acc:g.precisionGPS||null };
   aplicarUbicacionUI();
   document.getElementById('observacionesGenerales').value=g.observacionesGenerales||'';
@@ -1540,8 +1673,8 @@ async function refrescarParametrizacion(mostrarErrorSiFalla, intentos){
   }
 }
 function aplicarParametrizacion(data){
-  parametrizacion=Object.assign({pdvs:[],pdvCiudad:{},pdvsPorCiudad:{},skus:[],degustaciones:[],premios:[]}, data); modoManual=false; activarModoSelect();
-  cargarCiudades(); poblarProductos(); aplicarPendAsesorPDV(); actualizarUsuarioEspecial();
+  parametrizacion=Object.assign({pdvs:[],pdvCiudad:{},pdvsPorCiudad:{},pdvCadena:{},portafolio:[],skus:[],degustaciones:[],premios:[]}, data); modoManual=false; activarModoSelect();
+  cargarCiudades(); poblarProductos(); aplicarPendAsesorPDV(); actualizarUsuarioEspecial(); renderEjecucion();
 }
 function cargarCiudades(){
   const s=document.getElementById('ciudad'); const actual=s.value;
@@ -1558,7 +1691,7 @@ function cargarPDVsPorCiudad(ciudad){
   s.innerHTML='<option value="">Selecciona el punto de venta</option>'+lista.slice().sort((a,b)=>a.localeCompare(b,'es')).map(p=>'<option value="'+escAttr(p)+'">'+escHtml(p)+'</option>').join('');
   if(actual && lista.indexOf(actual)!==-1) s.value=actual;
 }
-function poblarProductos(){ renderVentas(); renderDegustaciones(); renderEntregaPremios(); renderBannerDegustacion(); }
+function poblarProductos(){ renderVentas(); renderDegustaciones(); renderEntregaPremios(); renderBannerDegustacion(); renderPac(); }
 
 // ===== SELECTOR DE PRODUCTO: hoja desplegable con buscador (SKU / Premio) =====
 // Reemplaza el <select>/datalist nativo por una hoja propia (mismo patrón visual que
@@ -1575,7 +1708,7 @@ function triggerCombo(valor, campoLabel, onclickAttr, deshabilitado){
 let comboConImg = false;
 function mostrarCombo(titulo, lista, onPick, conImg){
   comboItemsActuales = (lista||[]).slice().sort((a,b)=>a.localeCompare(b,'es'));
-  comboOnPick = onPick; comboConImg = !!conImg;
+  comboOnPick = onPick; comboConImg = !!conImg; comboModo=''; document.getElementById('comboChips').innerHTML='';
   document.getElementById('combosheetTitulo').textContent = titulo;
   const buscador=document.getElementById('comboSearch'); buscador.value='';
   renderComboLista(comboItemsActuales);
@@ -1586,9 +1719,10 @@ function mostrarCombo(titulo, lista, onPick, conImg){
 function cerrarCombo(){
   document.getElementById('combosheet').classList.remove('open');
   document.getElementById('combosheetBd').classList.remove('open');
-  comboOnPick=null;
+  comboOnPick=null; comboModo='';
 }
 function filtrarCombo(){
+  if(comboModo==='pf'){ renderComboPortafolio(); return; }
   const q=(document.getElementById('comboSearch').value||'').trim().toLowerCase();
   renderComboLista(q ? comboItemsActuales.filter(x=>x.toLowerCase().includes(q)) : comboItemsActuales);
 }
@@ -1623,15 +1757,7 @@ function listaProductoPro(categoria, marca){
 function abrirComboProducto(tipo, id){
   if(tipo==='ventas'){
     const p=ventasList.find(x=>x.id===id); if(!p) return;
-    if(esUsuarioEspecial){
-      const lista=listaProductoPro(p.categoria,p.marca).map(x=>x.nombre);
-      mostrarCombo('Producto', lista, (v)=>{
-        const match=listaProductoPro(p.categoria,p.marca).find(x=>x.nombre===v);
-        p.producto=v; p.ean=match?match.ean:''; renderVentas();
-      });
-    } else {
-      mostrarCombo('Vino', parametrizacion.skus, (v)=>{ p.producto=v; renderVentas(); }, true);
-    }
+    mostrarComboPortafolio('¿Qué producto vendiste?', (v)=>{ const it=itemPortafolio(v)||{}; p.producto=v; p.categoria=it.c||''; p.marca=it.m||''; renderVentas(); });
   }
   if(tipo==='degustaciones'){
     const p=degustacionesList.find(x=>x.id===id); if(!p) return;
@@ -1656,10 +1782,143 @@ function renderVentas(){
   if(ventasList.length===0){ cont.innerHTML='<div class="empty-hint">Agrega los productos vendidos.</div>'; return; }
   ventasList.forEach((p,idx)=>{ const d=document.createElement('div'); d.className='item'; d.innerHTML=`
     <div class="item-head"><div class="item-title"><svg class="icon icon-sm"><use href="#i-cart"/></svg>Vendido ${idx+1}</div><button type="button" class="btn btn-danger btn-icon" onclick="eliminarVenta('${p.id}')"><svg class="icon icon-sm"><use href="#i-trash"/></svg></button></div>
-    ${fichaVino(p.producto)}${campoProducto(p, 'Vino', 'ventas')}
+    ${fichaVino(p.producto)}${campoProducto(p, 'Producto', 'ventas')}
     <div class="field" style="margin-bottom:0;margin-top:11px"><label class="label label-req">Cantidad</label><input type="number" class="input" min="1" value="${p.cantidad}" oninput="setCantidad('${p.id}',this.value)"></div>`; cont.appendChild(d); });
 }
 function onVentaChange(){ const v=(document.querySelector('input[name="ventaRealizada"]:checked')||{}).value; document.getElementById('ventaNo').style.display=v==='No'?'block':'none'; document.getElementById('ventaSi').style.display=v==='Si'?'block':'none'; if(v==='Si'&&ventasList.length===0&&!restaurando) agregarVenta(); }
+
+// ===== EJECUCIÓN EN EL PUNTO (surtido y precios, exhibiciones adicionales, foto de éxito) =====
+const EST_EJEC = {
+  sp:{t:'Sin precio marcado', e:'💲'},
+  ag:{t:'Agotado en góndola', e:'🚫'},
+  bo:{t:'En bodega, sin surtir', e:'📦'},
+  ns:{t:'No llegó al punto', e:'➖'}
+};
+const EST_AYUDA = {sp:'Está en la góndola pero sin etiqueta de precio', ag:'No hay producto en la góndola', bo:'Hay inventario en bodega y no está en la góndola', ns:'El punto aún no recibió esta referencia'};
+const TIPOS_PAC = ['Cabecera de góndola','Isla','Punta de góndola','Nevera / cava','Torre / pallet','Otra'];
+const ESTADOS_PAC = ['Bien implementada','Incompleta o sin surtir','Sin precio o sin material'];
+
+function cadenaDePdvFront(n){
+  n=String(n||'').toUpperCase();
+  if(/OL[IÍ]MPICA|SUPERTIENDA|\bSAO\b|^CD\s/.test(n)) return 'Olímpica';
+  if(/EXITO|ÉXITO|CARULLA|SURTIMAX|SUPER INTER|TURBO|BAZAR|CAVA|SURTIMAYORISTA/.test(n)) return 'Éxito/Carulla';
+  return 'Otra';
+}
+function getCadena(){ const pdv=getPDV(); return (parametrizacion.pdvCadena||{})[pdv] || cadenaDePdvFront(pdv); }
+function itemPortafolio(nombre){ return (parametrizacion.portafolio||[]).find(x=>x.p===nombre); }
+function listaVinosPortafolio(){
+  const v=(parametrizacion.portafolio||[]).filter(x=>x.c==='Vinos y espumosos').map(x=>x.p);
+  return v.length ? v : (parametrizacion.skus||[]);
+}
+/* Referencias que se revisan en este punto: las marcadas "Revisar en visita" y codificadas en la cadena del punto
+   (en una cadena sin mapa, solo los vinos de foco). */
+function listaEjecucion(){
+  const cad=getCadena(), pf=parametrizacion.portafolio||[];
+  return pf.filter(x=>x.r && (cad==='Olímpica' ? x.o : cad==='Éxito/Carulla' ? x.e : x.f));
+}
+function renderEjecucion(){
+  const cont=document.getElementById('listaEjecucion'); if(!cont) return;
+  const lista=listaEjecucion();
+  const nombres=new Set(lista.map(x=>x.p));
+  Object.keys(ejecEstados).forEach(k=>{ if(!nombres.has(k)) delete ejecEstados[k]; });
+  const cad=getCadena();
+  const elCad=document.getElementById('ejecCadena');
+  if(elCad) elCad.textContent = (getPDV()||'Elige tu punto')+' · '+cad+' · '+lista.length+' referencias para revisar';
+  const abiertas=new Set(Array.prototype.map.call(cont.querySelectorAll('details[open]'), d=>d.getAttribute('data-m')));
+  if(!lista.length){
+    cont.innerHTML='<div class="empty-hint">Todavía no hay referencias para revisar en este punto.<br>El supervisor las activa en la hoja «Portafolio» (columna «Revisar en visita»).</div>';
+    actualizarEjecResumen(); return;
+  }
+  const g={}; lista.forEach(x=>{ (g[x.m]=g[x.m]||[]).push(x); });
+  cont.innerHTML = Object.keys(g).sort((a,b)=>a.localeCompare(b,'es')).map(m=>{
+    const items=g[m]; const nov=items.filter(x=>ejecEstados[x.p]).length;
+    return '<details class="exe-marca'+(nov?' tiene':'')+'" data-m="'+escAttr(m)+'"'+((nov||abiertas.has(m))?' open':'')+'><summary><span class="exe-mn">'+escHtml(m)+'</span><span class="exe-mc">'+items.length+'</span>'+
+      (nov?'<span class="exe-nov">'+nov+' novedad'+(nov>1?'es':'')+'</span>':'<span class="exe-okm">✓</span>')+'</summary>'+
+      items.map(x=>{ const est=ejecEstados[x.p]; const im=imgVino(x.p);
+        return '<button type="button" class="exe-row'+(est?' est-'+est:'')+'" data-p="'+escAttr(x.p)+'">'+
+          (im?'<img src="'+im+'" alt="" loading="lazy">':'<span class="exe-ic"><svg class="icon"><use href="#i-wine"/></svg></span>')+
+          '<span class="exe-nm">'+escHtml(x.p)+'</span><span class="exe-st">'+(est?EST_EJEC[est].e+' '+EST_EJEC[est].t:'✓ Bien')+'</span></button>'; }).join('')+'</details>';
+  }).join('');
+  cont.onclick=function(e){ const b=e.target.closest('.exe-row'); if(b) abrirEstado(b.getAttribute('data-p')); };
+  actualizarEjecResumen();
+}
+function actualizarEjecResumen(){
+  const btn=document.getElementById('btnTodoOk'), el=document.getElementById('ejecResumen'); if(!btn||!el) return;
+  const n=Object.keys(ejecEstados).length, tot=listaEjecucion().length;
+  btn.innerHTML='<svg class="icon"><use href="#i-check"/></svg>'+(n?'Listo: ya revisé la góndola':'Todo en orden');
+  el.className='exe-resumen'+(ejecConfirmado?' ok':'');
+  el.textContent = ejecConfirmado ? ('Revisado: '+tot+' referencias · '+(n?(n+' con novedad'):'todo en orden'))
+    : (n ? (n+' novedad'+(n>1?'es':'')+' marcada'+(n>1?'s':'')+'. Marca las demás y toca «Listo».') : 'Aún no has confirmado la revisión.');
+}
+function ejecConfirmar(){
+  if(listaEjecucion().length===0){ toast('No hay referencias para revisar en este punto', true); return; }
+  ejecConfirmado=true; actualizarEjecResumen(); persistir(); toast('Revisión confirmada');
+}
+let estadoProducto='';
+function abrirEstado(nombre){
+  estadoProducto=nombre;
+  document.getElementById('estadoTitulo').textContent=nombre;
+  const act=ejecEstados[nombre]||'';
+  const op=[['','✅','Bien: exhibido y con precio','Todo correcto con esta referencia']].concat(Object.keys(EST_EJEC).map(k=>[k,EST_EJEC[k].e,EST_EJEC[k].t,EST_AYUDA[k]]));
+  document.getElementById('estadoOpts').innerHTML=op.map(o=>'<button type="button" class="estado-opt'+(act===o[0]?' on':'')+'" data-e="'+o[0]+'"><span class="em">'+o[1]+'</span><span>'+o[2]+'<small>'+o[3]+'</small></span></button>').join('');
+  document.getElementById('estadoOpts').onclick=function(e){ const b=e.target.closest('.estado-opt'); if(b) elegirEstado(b.getAttribute('data-e')); };
+  document.getElementById('estadoSheet').classList.add('open'); document.getElementById('estadoBd').classList.add('open');
+}
+function cerrarEstado(){ document.getElementById('estadoSheet').classList.remove('open'); document.getElementById('estadoBd').classList.remove('open'); }
+function elegirEstado(cod){
+  if(cod) ejecEstados[estadoProducto]=cod; else delete ejecEstados[estadoProducto];
+  cerrarEstado(); renderEjecucion(); persistir();
+}
+// exhibiciones adicionales (PAC)
+function onPacChange(){
+  const v=(document.querySelector('input[name="pacHay"]:checked')||{}).value;
+  document.getElementById('pacNo').style.display=v==='No'?'block':'none';
+  document.getElementById('pacSi').style.display=v==='Si'?'block':'none';
+  if(v==='Si'&&pacList.length===0&&!restaurando) agregarPac();
+}
+function agregarPac(){ pacList.push({id:uid('pac'),tipo:'',estado:''}); renderPac(); }
+function eliminarPac(id){ pacList=pacList.filter(x=>x.id!==id); renderPac(); }
+function setPac(id,campo,v){ const p=pacList.find(x=>x.id===id); if(p) p[campo]=v; }
+function renderPac(){
+  const cont=document.getElementById('listaPac'); if(!cont) return;
+  if(!pacList.length){ cont.innerHTML=''; return; }
+  const opts=(arr,sel)=>'<option value="">Seleccionar</option>'+arr.map(t=>'<option value="'+escAttr(t)+'"'+(t===sel?' selected':'')+'>'+escHtml(t)+'</option>').join('');
+  cont.innerHTML='';
+  pacList.forEach((p,i)=>{ const d=document.createElement('div'); d.className='item'; d.innerHTML=
+    '<div class="item-head"><div class="item-title"><svg class="icon icon-sm"><use href="#i-shelf"/></svg>Exhibición '+(i+1)+'</div><button type="button" class="btn btn-danger btn-icon" onclick="eliminarPac(\''+p.id+'\')"><svg class="icon icon-sm"><use href="#i-trash"/></svg></button></div>'+
+    '<div class="field"><label class="label label-req">Tipo</label><select class="select" onchange="setPac(\''+p.id+'\',\'tipo\',this.value)">'+opts(TIPOS_PAC,p.tipo)+'</select></div>'+
+    '<div class="field" style="margin-bottom:0"><label class="label label-req">¿Cómo está?</label><select class="select" onchange="setPac(\''+p.id+'\',\'estado\',this.value)">'+opts(ESTADOS_PAC,p.estado)+'</select></div>';
+    cont.appendChild(d); });
+}
+
+// ===== SELECTOR DEL PORTAFOLIO (Ventas): chips por categoría + buscador =====
+let comboModo='', comboCat='';
+function mostrarComboPortafolio(titulo, onPick){
+  comboModo='pf'; comboOnPick=onPick; comboConImg=true;
+  const pf=parametrizacion.portafolio||[];
+  comboCat = pf.some(x=>x.f) ? 'foco' : 'todos';
+  document.getElementById('combosheetTitulo').textContent=titulo;
+  const b=document.getElementById('comboSearch'); b.value='';
+  renderComboChips(); renderComboPortafolio();
+  document.getElementById('comboChips').onclick=function(e){ const c=e.target.closest('.combo-chip'); if(!c) return; comboCat=c.getAttribute('data-cat'); renderComboChips(); renderComboPortafolio(); };
+  document.getElementById('combosheet').classList.add('open'); document.getElementById('combosheetBd').classList.add('open');
+}
+function renderComboChips(){
+  const pf=parametrizacion.portafolio||[], cats={};
+  pf.forEach(x=>{ cats[x.c]=(cats[x.c]||0)+1; });
+  const chips=[]; if(pf.some(x=>x.f)) chips.push(['foco','⭐ Foco campaña',pf.filter(x=>x.f).length]);
+  Object.keys(cats).forEach(c=>chips.push([c,c,cats[c]])); chips.push(['todos','Todos',pf.length]);
+  document.getElementById('comboChips').innerHTML=chips.map(c=>'<button type="button" class="combo-chip'+(comboCat===c[0]?' on':'')+'" data-cat="'+escAttr(c[0])+'">'+escHtml(c[1])+' <i>'+c[2]+'</i></button>').join('');
+}
+function renderComboPortafolio(){
+  const pf=parametrizacion.portafolio||[];
+  const q=(document.getElementById('comboSearch').value||'').trim().toLowerCase();
+  let l = q ? pf.filter(x=>(x.p+' '+x.m+' '+x.c).toLowerCase().includes(q)) : pf.filter(x=> comboCat==='foco' ? x.f : comboCat==='todos' ? true : x.c===comboCat);
+  const cont=document.getElementById('comboLista');
+  cont.innerHTML = l.length===0 ? '<div class="empty-hint">Sin resultados</div>' : l.map(x=>{ const im=imgVino(x.p);
+    return '<div class="combo-item" data-value="'+escAttr(x.p)+'">'+(im?'<img class="combo-img" src="'+im+'" alt="" loading="lazy">':'<span class="combo-img" style="display:flex;align-items:center;justify-content:center;color:var(--brand)"><svg class="icon"><use href="#i-wine"/></svg></span>')+
+      '<span class="combo-txt">'+escHtml(x.p)+'<span class="combo-sub">'+escHtml(x.m)+' · '+escHtml(x.c)+'</span></span></div>'; }).join('');
+}
 
 // ===== DEGUSTACIONES (vino degustado + botellas usadas) =====
 function agregarDegustacion(){ degustacionesList.push({id:uid('d'),producto:'',cantidad:1}); renderDegustaciones(); }
@@ -1806,7 +2065,8 @@ function onCompetenciaChange(){ const v=(document.querySelector('input[name="com
 const FOTO_VARS = {
   ingreso: { get:()=>fotoIngreso, set:v=>fotoIngreso=v, getURL:()=>fotoIngresoURL, setURL:v=>fotoIngresoURL=v },
   salida: { get:()=>fotoSalida, set:v=>fotoSalida=v, getURL:()=>fotoSalidaURL, setURL:v=>fotoSalidaURL=v },
-  premios: { get:()=>fotoPremios, set:v=>fotoPremios=v, getURL:()=>fotoPremiosURL, setURL:v=>fotoPremiosURL=v }
+  premios: { get:()=>fotoPremios, set:v=>fotoPremios=v, getURL:()=>fotoPremiosURL, setURL:v=>fotoPremiosURL=v },
+  exito: { get:()=>fotoExito, set:v=>fotoExito=v, getURL:()=>fotoExitoURL, setURL:v=>fotoExitoURL=v }
 };
 function aplicarFoto(clave, data){
   if(!data) return;
@@ -1830,6 +2090,7 @@ function leerFotoSimple(e, clave){
     if(clave==='ingreso'){ fotoIngreso=data; fotoIngresoURL=''; }
     if(clave==='salida'){ fotoSalida=data; fotoSalidaURL=''; }
     if(clave==='premios'){ fotoPremios=data; fotoPremiosURL=''; }
+    if(clave==='exito'){ fotoExito=data; fotoExitoURL=''; }
     aplicarFoto(clave, data);
     persistir(); persistirFotos();
   });
@@ -1839,6 +2100,7 @@ function quitarFoto(clave){
   if(clave==='ingreso'){ fotoIngreso=''; fotoIngresoURL=''; document.getElementById('fileIngreso').value=''; }
   if(clave==='salida'){ fotoSalida=''; fotoSalidaURL=''; document.getElementById('fileSalida').value=''; }
   if(clave==='premios'){ fotoPremios=''; fotoPremiosURL=''; document.getElementById('filePremios').value=''; }
+  if(clave==='exito'){ fotoExito=''; fotoExitoURL=''; document.getElementById('fileExito').value=''; }
   const def=document.getElementById('def'+capitaliza(clave));
   const prev=document.getElementById('prev'+capitaliza(clave));
   const up=document.getElementById('upload'+capitaliza(clave));
@@ -1888,7 +2150,7 @@ function abrirPersona(){
   document.getElementById('pNombre').textContent = getAsesorNombre() || '—';
   document.getElementById('pDoc').textContent = getAsesorDocumento() || '—';
   document.getElementById('pCiudad').textContent = getCiudad() || '—';
-  document.getElementById('pCatalogo').textContent = 'Vinos Meico ('+((parametrizacion.skus||[]).length)+' referencias)';
+  document.getElementById('pCatalogo').textContent = 'Portafolio Meico ('+((parametrizacion.skus||[]).length)+' productos)';
   document.getElementById('pPdvActual').textContent = getPDV() || '—';
   document.getElementById('pDispositivo').textContent = nombreDispositivo();
   document.getElementById('pCodigoSesion').textContent = registroId || 'Aún no generado';
@@ -1900,19 +2162,19 @@ function cerrarPersona(){ document.getElementById('personaModal').classList.remo
 function persistir(){
   if(restaurando) return;
   try{
-    const campos=recolectarGestion(); campos.fotoIngreso=''; campos.fotoSalida=''; campos.fotoPremios='';
+    const campos=recolectarGestion(); campos.fotoIngreso=''; campos.fotoSalida=''; campos.fotoPremios=''; campos.fotoExito='';
     if(Array.isArray(campos.competenciaEvidencias)) campos.competenciaEvidencias=campos.competenciaEvidencias.map(ev=>Object.assign({},ev,{foto:''}));
     if(!inicioSesion && (window._comenzando||registroId)) inicioSesion=Date.now();
     const data={ loggedIn:true, guardadoEn:Date.now(), inicio:inicioSesion, registroId, saved, current, ubicacion, esUsuarioEspecial,
-      fotoIngresoURL, fotoSalidaURL, fotoPremiosURL, campos, asesorSel,
-      listas:{ ventasList, degustacionesList, vozList, premiosEntregados, competenciaList: competenciaList.map(ev=>Object.assign({},ev,{foto:''})) } };
+      fotoIngresoURL, fotoSalidaURL, fotoPremiosURL, fotoExitoURL, ejecEstados, ejecConfirmado, campos, asesorSel,
+      listas:{ ventasList, degustacionesList, pacList, vozList, premiosEntregados, competenciaList: competenciaList.map(ev=>Object.assign({},ev,{foto:''})) } };
     localStorage.setItem(LS_KEY, JSON.stringify(data));
   }catch(e){}
 }
 function persistirFotos(){
   try{
     const competenciaFotos={}; competenciaList.forEach(ev=>{ if(ev.foto) competenciaFotos[ev.id]=ev.foto; });
-    localStorage.setItem(LS_FOTOS, JSON.stringify({ fotoIngreso, fotoSalida, fotoPremios, competenciaFotos }));
+    localStorage.setItem(LS_FOTOS, JSON.stringify({ fotoIngreso, fotoSalida, fotoPremios, fotoExito, competenciaFotos }));
   }catch(e){}
 }
 function limpiarSesionLocal(){ try{ localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_FOTOS); }catch(e){} }
@@ -1947,16 +2209,22 @@ function restaurarSesion(){
   document.getElementById('degustacionImpactos').value=(g.degustacionImpactos!=null?g.degustacionImpactos:'');
   document.getElementById('degustacionObservaciones').value=g.degustacionObservaciones||'';
   const L=d.listas||{};
+  pacList=L.pacList||[]; ejecEstados=d.ejecEstados||{}; ejecConfirmado=!!d.ejecConfirmado;
   ventasList=L.ventasList||[]; degustacionesList=L.degustacionesList||[]; vozList=L.vozList||[]; competenciaList=L.competenciaList||[]; premiosEntregados=L.premiosEntregados||[];
   renderVentas(); renderDegustaciones(); renderVoz(); renderCompetencia(); renderEntregaPremios();
+  setRadio('pacHay', g.pacHay); onPacChange(); renderPac(); setRadio('linealOrdenado', g.linealOrdenado);
+  if(g.pacMotivoNo!=null){ const el=document.getElementById('pacMotivoNo'); if(el) el.value=g.pacMotivoNo; }
+  document.getElementById('caras').value=(g.caras!=null?g.caras:''); document.getElementById('ejecucionObservaciones').value=g.ejecucionObservaciones||'';
+  renderEjecucion();
   document.getElementById('premiosObservaciones').value=g.premiosObservaciones||'';
   ubicacion=d.ubicacion||{lat:null,lng:null,acc:null};
   aplicarUbicacionUI();
   let fotos={}; try{ fotos=JSON.parse(localStorage.getItem(LS_FOTOS)||'{}'); }catch(e){}
-  fotoIngresoURL=d.fotoIngresoURL||''; fotoSalidaURL=d.fotoSalidaURL||''; fotoPremiosURL=d.fotoPremiosURL||'';
+  fotoIngresoURL=d.fotoIngresoURL||''; fotoSalidaURL=d.fotoSalidaURL||''; fotoPremiosURL=d.fotoPremiosURL||''; fotoExitoURL=d.fotoExitoURL||'';
   if(fotos.fotoIngreso){ fotoIngreso=fotos.fotoIngreso; aplicarFoto('ingreso', fotos.fotoIngreso); } else if(fotoIngresoURL){ aplicarFoto('ingreso', fotoIngresoURL); }
   if(fotos.fotoSalida){ fotoSalida=fotos.fotoSalida; aplicarFoto('salida', fotos.fotoSalida); } else if(fotoSalidaURL){ aplicarFoto('salida', fotoSalidaURL); }
   if(fotos.fotoPremios){ fotoPremios=fotos.fotoPremios; aplicarFoto('premios', fotos.fotoPremios); } else if(fotoPremiosURL){ aplicarFoto('premios', fotoPremiosURL); }
+  if(fotos.fotoExito){ fotoExito=fotos.fotoExito; aplicarFoto('exito', fotos.fotoExito); } else if(fotoExitoURL){ aplicarFoto('exito', fotoExitoURL); }
   if(fotos.competenciaFotos){ competenciaList.forEach(ev=>{ if(fotos.competenciaFotos[ev.id]) ev.foto=fotos.competenciaFotos[ev.id]; }); renderCompetencia(); }
   document.getElementById('observacionesGenerales').value=g.observacionesGenerales||'';
   document.getElementById('proximaVisita').value=g.proximaVisita||'';
@@ -1979,6 +2247,17 @@ function validarModulo(id){
     if(!getPDV()) e.push('Punto de venta');
     if(!ubicacion.lat || !ubicacion.lng) e.push('Ubicación GPS');
     if(!(fotoIngreso||fotoIngresoURL)) e.push('Foto de ingreso (obligatoria)');
+  }
+  if(id==='ejecucion'){
+    if(listaEjecucion().length>0 && !ejecConfirmado) e.push('Revisa la góndola: toca «Todo en orden», o marca lo que falla y toca «Listo»');
+    const pac=(document.querySelector('input[name="pacHay"]:checked')||{}).value;
+    if(!pac) e.push('¿Hay exhibiciones adicionales?');
+    if(pac==='No'&&!val('pacMotivoNo')) e.push('¿Por qué no hay exhibiciones adicionales?');
+    if(pac==='Si'){
+      if(pacList.length===0) e.push('Agrega al menos una exhibición adicional');
+      pacList.forEach((p,i)=>{ if(!p.tipo) e.push('Tipo de exhibición '+(i+1)); if(!p.estado) e.push('Estado de la exhibición '+(i+1)); });
+    }
+    if(!(fotoExito||fotoExitoURL)) e.push('Foto de éxito (obligatoria)');
   }
   if(id==='ventas'){
     const v=(document.querySelector('input[name="ventaRealizada"]:checked')||{}).value;
@@ -2045,6 +2324,13 @@ function recolectarGestion(){
     vozConsumidor: vozList.map(p=>({tipoProductoPreferido:p.tipoProductoPreferido,conoceMarca:p.conoceMarca,canalesConocimiento:p.canalesConocimiento||[],canalOtro:p.canalOtro,usoMarca:p.usoMarca,opinionProductos:p.opinionProductos,tipoCabello:p.tipoCabello,atributosDeseados:p.atributosDeseados||[],atributosOtro:p.atributosOtro,percepcionPunto:p.percepcionPunto,mejoraria:p.mejoraria,productoComentado:p.productoComentado,edad:p.edad,genero:p.genero})),
     competenciaHayActividad: (document.querySelector('input[name="competenciaHayActividad"]:checked')||{}).value||'',
     competenciaEvidencias: competenciaList.map(p=>({marca:p.marca,tipo:p.tipo,descripcion:p.descripcion,foto:p.foto,fotoURL:p.fotoURL})),
+    ejecucionCadena: getCadena(), ejecucionRevisadas: listaEjecucion().length,
+    ejecucionTodoEnOrden: ejecConfirmado && Object.keys(ejecEstados).length===0,
+    ejecucionNovedades: Object.keys(ejecEstados).map(pn=>{ const it=itemPortafolio(pn)||{}; return {producto:pn, estado:EST_EJEC[ejecEstados[pn]].t, categoria:it.c||'', marca:it.m||''}; }),
+    pacHay: (document.querySelector('input[name="pacHay"]:checked')||{}).value||'', pacMotivoNo: val('pacMotivoNo'),
+    pacExhibiciones: pacList.map(p=>({tipo:p.tipo,estado:p.estado})),
+    caras: val('caras'), linealOrdenado: (document.querySelector('input[name="linealOrdenado"]:checked')||{}).value||'',
+    fotoExito: fotoExito, fotoExitoURL: fotoExitoURL, ejecucionObservaciones: val('ejecucionObservaciones'),
     observacionesGenerales: val('observacionesGenerales'), proximaVisita: val('proximaVisita'),
     modulosGuardados: ''
   };
@@ -2108,6 +2394,15 @@ function renderResumen(){
   if(ventaR==='Si'){ vH+=(ventasList.length?ventasList.map((p,i)=>'<div class="res-mini">'+(i+1)+'. <b>'+(escHtml(p.producto)||'—')+'</b> · '+(p.cantidad||0)+' und</div>').join(''):'<div class="res-mini">Sin productos vendidos</div>'); }
   h+=secRaw('i-cart','Ventas',vH);
 
+  const pacR=(document.querySelector('input[name="pacHay"]:checked')||{}).value||'';
+  const nov=Object.keys(ejecEstados);
+  let eH='<div class="res-line"><span class="rk">Surtido y precios</span><span class="rv">'+(ejecConfirmado?(nov.length?nov.length+' con novedad':'Todo en orden'):'Sin confirmar')+'</span></div>';
+  nov.forEach(pn=>{ eH+='<div class="res-mini">• '+escHtml(pn)+': <b>'+EST_EJEC[ejecEstados[pn]].t+'</b></div>'; });
+  eH+='<div class="res-line"><span class="rk">Exhibiciones adicionales</span><span class="rv">'+(pacR==='Si'?pacList.length+' ('+pacList.map(x=>escHtml(x.tipo||'—')).join(', ')+')':(pacR==='No'?'No · '+escHtml(val('pacMotivoNo')||'—'):'—'))+'</span></div>';
+  if(val('caras')!=='') eH+='<div class="res-line"><span class="rk">Caras en góndola</span><span class="rv">'+escHtml(val('caras'))+'</span></div>';
+  eH+='<div class="res-line"><span class="rk">Foto de éxito</span><span class="rv">'+((fotoExito||fotoExitoURL)?'Tomada ✓':'—')+'</span></div>';
+  h+=secRaw('i-shelf','Ejecución en el punto',eH);
+
   const degR=(document.querySelector('input[name="degustacionRealizada"]:checked')||{}).value||'';
   let dH='<div class="res-line"><span class="rk">¿Se realizaron degustaciones?</span><span class="rv">'+(degR||'—')+'</span></div>';
   if(degR==='No') dH+='<div class="res-line"><span class="rk">Motivo</span><span class="rv">'+(escHtml(val('degustacionMotivoNo'))||'—')+'</span></div>';
@@ -2170,6 +2465,13 @@ function generarTextoGestion(){
   if(degR==='No') t+='   ↳ Motivo: '+(val('degustacionMotivoNo')||'-')+'\n';
   if(degR==='Si'){ degustacionesList.forEach(p=>{ t+='   • '+(p.producto||'-')+'  _x'+(p.cantidad||0)+' botella(s)_\n'; }); }
   if(val('degustacionImpactos')!=='') t+='   👥 Impactos: '+val('degustacionImpactos')+'\n';
+  {
+    const nv=Object.keys(ejecEstados), pacW=(document.querySelector('input[name="pacHay"]:checked')||{}).value||'';
+    t+='\n🛒 *EJECUCIÓN:* '+(ejecConfirmado?(nv.length?nv.length+' novedad(es)':'todo en orden'):'sin confirmar')+'\n';
+    nv.forEach(pn=>{ t+='   ⚠️ '+pn+' — '+EST_EJEC[ejecEstados[pn]].t+'\n'; });
+    t+='   ▸ Exhibiciones adicionales: '+(pacW==='Si'?pacList.length:(pacW==='No'?'no ('+(val('pacMotivoNo')||'-')+')':'-'))+'\n';
+    if(val('caras')!=='') t+='   ▸ Caras en góndola: '+val('caras')+'\n';
+  }
   if(premiosEntregados.length){ t+='\n🎁 *OBSEQUIOS ENTREGADOS*\n'; premiosEntregados.forEach(it=>{ t+='   • '+(it.producto||'-')+': '+(it.cantidadEntregada!==''?it.cantidadEntregada:'-')+'\n'; }); }
   if(vozList.length){
     t+='\n💬 *VOZ DEL CONSUMIDOR*\n';
@@ -2337,6 +2639,15 @@ function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
         P('#listaDegustaciones .item', 'Vino degustado', 'Toca el campo para elegir el vino y escribe cuántas botellas usaste (puedes poner 0,5).'),
         P(function(){ return campo('degustacionImpactos'); }, 'Impactos (obligatorio)', 'Cuántas personas abordaste en total, hayan probado o no. Usa 0 si no hubo.'),
         guardar(id, 'Guardar Degustaciones', 'Guarda este módulo. Puedes volver a corregirlo cuando quieras.')
+      ]);
+      case 'ejecucion': return compactar([
+        P(h, 'Ejecución en el punto', 'Aquí revisas que tus productos estén surtidos, con precio y bien exhibidos. Es lo que más cuida Meico en cada visita.'),
+        P('#btnTodoOk', 'Todo en orden', 'Si miraste la góndola y todo está exhibido y con precio, toca este botón verde. Es lo más rápido.'),
+        P('#listaEjecucion', 'Marca solo lo que falla', 'Abre la marca, toca el producto y elige el problema: sin precio, agotado, en bodega sin surtir o no llegó al punto. Después toca «Listo».'),
+        P('#bloquePac', 'Exhibiciones adicionales', 'Contesta si hay exhibiciones adicionales de Meico. Si hay, elige el tipo y cómo está; si no, di por qué.'),
+        P('#bloqueGondola', 'Góndola', 'Opcional: cuenta las caras de Meico y di si dejaste el lineal ordenado.'),
+        P('#uploadExito', 'Foto de éxito (obligatoria)', 'Toma una foto de tu góndola o exhibición bien ejecutada. Sin ella no se puede guardar.'),
+        guardar(id, 'Guardar Ejecución', 'Guarda este módulo. Si falta algo, te dice exactamente qué.')
       ]);
       case 'premios': return compactar([
         P(h, 'Obsequios entregados', 'Aquí registras cuántos obsequios entregaste a los consumidores en el punto.'),
@@ -2590,6 +2901,7 @@ function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
           <button type="button" data-cat="1">🍷 Ver vinos</button>
           <button type="button" data-g="completa">▶ Recorrido completo</button>
           <button type="button" data-g="ingreso">▶ Ingreso</button>
+          <button type="button" data-g="ejecucion">▶ Ejecución</button>
           <button type="button" data-g="venta">▶ Registrar venta</button>
           <button type="button" data-g="degustacion">▶ Degustación</button>
           <button type="button" data-g="premios">▶ Obsequios</button>
@@ -2660,6 +2972,13 @@ function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 
   // ---------- Guías animadas ----------
   var GUIAS = {
+    ejecucion: {titulo:'Cómo hacer la ejecución en el punto', pasos:[
+      {t:'Paso 1 · Abrir Ejecución', x:'Toca el botón central de módulos y elige «Ejecución».', p:{h:'Módulos', it:[['Ingreso ✔',''],['Ejecución','bt foco'],['Ventas','']]}},
+      {t:'Paso 2 · Todo en orden', x:'Mira la góndola. Si todo está exhibido y con precio, toca el botón verde «Todo en orden».', p:{h:'Ejecución en el punto', it:[['Surtido y precios',''],['✓ Todo en orden','bt foco'],['Terra Vega · 12 ✓','']]}},
+      {t:'Paso 3 · Marca lo que falla', x:'Si algo falla, abre la marca, toca el producto y elige: sin precio, agotado, en bodega o no llegó. Luego toca «Listo».', p:{h:'Ejecución en el punto', it:[['Terra Vega · 1 novedad','foco'],['Terra Vega Malbec · 🚫 Agotado',''],['✓ Listo','bt']]}},
+      {t:'Paso 4 · Exhibiciones', x:'Contesta si hay exhibiciones adicionales y elige el tipo y cómo están.', p:{h:'Ejecución en el punto', it:[['¿Hay exhibiciones adicionales?',''],['Sí','bt foco'],['Cabecera de góndola','']]}},
+      {t:'Paso 5 · Foto de éxito', x:'Toma la foto de éxito de tu góndola. Es obligatoria. Luego guarda.', p:{h:'Ejecución en el punto', it:[['📷 Foto de éxito','ft foco'],['Guardar Ejecución','bt']]}}
+    ]},
     ingreso: {titulo:'Cómo ingresar al punto de venta', pasos:[
       {t:'Paso 1 · Empezar', x:'Escribe tu nombre y tu documento, elige la ciudad y el punto de venta y toca «Comenzar».', p:{h:'Meico', it:[['Nombre completo',''],['Número de documento',''],['Ciudad · Punto de venta',''],['Comenzar →','bt foco']]}},
       {t:'Paso 2 · Ubicación', x:'En «Ingreso al PDV» toca «Actualizar ubicación» para registrar tu GPS.', p:{h:'Ingreso al PDV', it:[['Ubicación GPS: no capturada',''],['Actualizar ubicación','bt foco'],['Foto de ingreso (obligatoria)','ft']]}},
@@ -2692,7 +3011,7 @@ function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
       {t:'Paso 3 · Finalizar', x:'Toca «Finalizar gestión». Tu visita queda guardada y enviada.', p:{h:'Salida del PDV', it:[['Todo listo ✔',''],['Finalizar gestión','bt foco']]}}
     ]}
   };
-  GUIAS.completa = {titulo:'Recorrido completo de una visita', pasos:[].concat(GUIAS.ingreso.pasos, GUIAS.venta.pasos.filter(function(s){ return s.t.indexOf('Si no hubo') < 0; }), GUIAS.degustacion.pasos, GUIAS.premios.pasos, GUIAS.salida.pasos)};
+  GUIAS.completa = {titulo:'Recorrido completo de una visita', pasos:[].concat(GUIAS.ingreso.pasos, GUIAS.ejecucion.pasos, GUIAS.venta.pasos.filter(function(s){ return s.t.indexOf('Si no hubo') < 0; }), GUIAS.degustacion.pasos, GUIAS.premios.pasos, GUIAS.salida.pasos)};
 
   function detenerGuia(){ if(guiaTimer){ clearInterval(guiaTimer); guiaTimer = null; } }
 
@@ -2774,6 +3093,7 @@ function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
   // Preguntas que se resuelven en el teléfono (guía animada o catálogo), sin gastar IA
   function intentoLocal(q){
     var t = q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    if(/ejecucion|como.*(marco|marcar).*(agotad|precio|novedad)|como.*(foto de exito|exhibicion adicional)/.test(t)) return {g:'ejecucion'};
     // problemas o preguntas de consumidor: los responde la IA, no una guía
     if(/speech|pitch|vender|venda|convenc|objeci|cerrar|cierre|abord|argument|ticket|cruzad|combo|ofrec|regal|no (funciona|sirve|carga|abre|sale|aparece|deja|guarda|suena|env)|error|falla|problema|bloque|trab|lent|pantalla en blanco|se cerro|se borro|perdi|maridaje|maridar|temperatura|servir|acompa|diferencia|recomiend|que vino|cual vino|regalo para|consumidor|cliente pregunt|precio|mercado|tendencia|competencia/.test(t)) return null;
     if(/catalogo|que (productos|vinos)|(productos|vinos) (hay|tiene|son|manejan)|ver (productos|vinos)|portafolio/.test(t)) return {c:1};
@@ -2855,7 +3175,7 @@ function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
     if(b.getAttribute('data-g')) mostrarGuia(b.getAttribute('data-g'), b.textContent.replace(/^▶\s*/, ''));
     else if(b.getAttribute('data-cat')) mostrarCatalogo('Ver catálogo');
     else if(b.getAttribute('data-q')) preguntar(b.getAttribute('data-q'));
-    else if(b.getAttribute('data-speech')) mostrarCombo('¿Para qué vino quieres el speech?', (parametrizacion.skus||[]), function(v){ preguntar('Diséñame un speech de venta corto para ' + v); }, true);
+    else if(b.getAttribute('data-speech')) mostrarCombo('¿Para qué vino quieres el speech?', listaVinosPortafolio(), function(v){ preguntar('Diséñame un speech de venta corto para ' + v); }, true);
     else if(b.getAttribute('data-tut')){ $('ariaCerrar').click(); setTimeout(function(){ if(window.abrirTutorial) window.abrirTutorial(); }, 250); }
   });
   $('ariaVoz').onclick = function(){
