@@ -935,7 +935,10 @@ function mostrarAvisoNavegadorIntegrado(){
   d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:99998;background:#fff3cd;color:#664d03;border:1px solid #ffda6a;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.18)';
   d.innerHTML = '<b>Estás en el navegador integrado de otra app.</b> La cámara, el GPS y el envío pueden fallar. Abre este enlace en <b>' + (PLAT.ios ? 'Safari' : 'Chrome') + '</b> (menú ⋮ o compartir → "Abrir en el navegador").<button type="button" style="float:right;margin-left:8px;border:0;background:transparent;font-size:16px;color:inherit" aria-label="Cerrar aviso">✕</button>';
   d.querySelector('button').onclick = function(){ d.remove(); };
-  document.body.appendChild(d);
+  /* En la pantalla de inicio va dentro del formulario (no tapa «Comenzar»); si no, arriba */
+  const form = document.getElementById('portadaForm');
+  if (form) { d.style.position = 'static'; d.style.margin = '0 0 14px'; d.style.boxShadow = 'none'; form.insertBefore(d, form.firstChild); }
+  else { d.style.bottom = 'auto'; d.style.top = 'calc(env(safe-area-inset-top,0px) + 8px)'; document.body.appendChild(d); }
 }
 
 // ===== RED: timeouts y detección de señal débil =====
@@ -973,7 +976,7 @@ const ERROR_VALIDACION = /obligatori|vac[ií]o|PIN incorrecto/i;
 /* Un solo intento de envío. Devuelve {ok,data} | {validacion,error} (el backend lo rechazó: reintentar no sirve) | {red,error}. */
 async function intentarEnvio(payload, maxTimeoutMs){
   const body = JSON.stringify(payload);
-  const ms = Math.min(maxTimeoutMs || 45000, 20000 + Math.round(body.length / 30));
+  const ms = window._msPrueba || Math.min(maxTimeoutMs || 45000, 20000 + Math.round(body.length / 30)); /* _msPrueba: solo lo usan las pruebas automáticas */
   try {
     const data = await fetchJSON(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, redirect: 'follow' }, ms); /* HTML o respuesta cortada = falla de red */
     if (data && data.success) { fallasSeguidas = 0; return { ok: true, data: data }; }
@@ -1113,9 +1116,10 @@ async function outboxDel(id){
 }
 
 /* Procesa la cola cuando hay mejor red. Un fallo de red corta el ciclo; se reintenta solo (online, timer, volver a la app). */
-let vaciando = false;
+let vaciando = false, otraVuelta = false;
 async function vaciarOutbox(forzar){
-  if (vaciando || sinRed()) return;
+  if (sinRed()) return;
+  if (vaciando) { otraVuelta = true; return; }   /* ya se está enviando: al terminar se da otra vuelta (no se pierde el toque) */
   if (!forzar && redMuyLenta() && Date.now() - (window._ult2g || 0) < 90000) return; /* 2G: igual se intenta, cada 90 s */
   window._ult2g = Date.now();
   vaciando = true;
@@ -1137,7 +1141,7 @@ async function vaciarOutbox(forzar){
       });
       if (r && r.red) break;
     }
-  } finally { vaciando = false; actualizarPill(); }
+  } finally { vaciando = false; actualizarPill(); if (otraVuelta) { otraVuelta = false; setTimeout(function(){ vaciarOutbox(true); }, 300); } }
 }
 
 /* Aplica lo que devolvió el servidor (URLs de fotos) si la visita enviada es la que está abierta. */
@@ -1609,8 +1613,7 @@ async function confirmarRecuperarSesion(){
   if(!codigo){ errBox.textContent='Ingresa el código de sesión.'; errBox.style.display='block'; return; }
   mostrarLoading('Recuperando sesión...');
   try{
-    const res=await fetchConTimeout(GAS_URL+'?action=recuperar&registroId='+encodeURIComponent(codigo),{redirect:'follow'},25000);
-    const data=await res.json();
+    const data=await fetchJSON(GAS_URL+'?action=recuperar&registroId='+encodeURIComponent(codigo.toUpperCase()),{redirect:'follow'},25000);
     ocultarLoading();
     if(data&&data.success){
       aplicarGestionRemota(data.registroId, data.gestion||{});
@@ -2391,6 +2394,7 @@ function restaurarSesion(){
 function setRadio(name, value){ if(!value) return; const el=document.querySelector('input[name="'+name+'"][value="'+value+'"]'); if(el) el.checked=true; }
 
 // ===== VALIDACIÓN Y GUARDADO =====
+function cantidadValida(v,min,max){ const s=String(v==null?'':v).trim(); if(!/^\d+$/.test(s)) return false; const n=+s; return n>=min && n<=max; }
 function validarModulo(id){
   const e=[];
   if(id==='ingreso'){
@@ -2410,6 +2414,7 @@ function validarModulo(id){
       if(pacList.length===0) e.push('Agrega al menos una exhibición adicional');
       pacList.forEach((p,i)=>{ if(!p.tipo) e.push('Tipo de exhibición '+(i+1)); if(!p.estado) e.push('Estado de la exhibición '+(i+1)); });
     }
+    if(val('caras')!=='' && !cantidadValida(val('caras'),0,500)) e.push('Caras en góndola (número entero de 0 a 500)');
     if(!(fotoExito||fotoExitoURL)) e.push('Foto de éxito (obligatoria)');
   }
   if(id==='ventas'){
@@ -2418,7 +2423,7 @@ function validarModulo(id){
     if(v==='No'&&!val('ventaMotivoNo')) e.push('Motivo de no venta');
     if(v==='Si'){
       if(ventasList.length===0) e.push('Agrega al menos un producto vendido');
-      ventasList.forEach((p,i)=>{ if(!p.producto) e.push('Producto vendido '+(i+1)); if(!p.cantidad||p.cantidad<1) e.push('Cantidad vendido '+(i+1)); });
+      ventasList.forEach((p,i)=>{ if(!p.producto) e.push('Producto vendido '+(i+1)); if(!cantidadValida(p.cantidad,1,500)) e.push('Cantidad vendida '+(i+1)+' (número entero de 1 a 500)'); });
     }
   }
   if(id==='degustaciones'){
@@ -2427,12 +2432,13 @@ function validarModulo(id){
     if(v==='No'&&!val('degustacionMotivoNo')) e.push('Motivo de no degustación');
     if(v==='Si'){
       if(degustacionesList.length===0) e.push('Agrega al menos un vino degustado');
-      degustacionesList.forEach((p,i)=>{ if(!p.producto) e.push('Vino degustado '+(i+1)); if(!(p.cantidad>0)) e.push('Botellas de la degustación '+(i+1)); });
+      degustacionesList.forEach((p,i)=>{ if(!p.producto) e.push('Vino degustado '+(i+1)); if(!cantidadValida(p.cantidad,1,100)) e.push('Botellas de la degustación '+(i+1)+' (número entero de 1 a 100)'); });
     }
     if(val('degustacionImpactos')==='') e.push('Impactos generados (usa 0 si no hubo)');
+    else if(!cantidadValida(val('degustacionImpactos'),0,5000)) e.push('Impactos generados (número entero de 0 a 5000)');
   }
   if(id==='premios'){
-    premiosEntregados.forEach(it=>{ if(it.cantidadEntregada===''||it.cantidadEntregada===null||it.cantidadEntregada===undefined) e.push('Cantidad entregada de "'+it.producto+'"'); });
+    premiosEntregados.forEach(it=>{ if(it.cantidadEntregada===''||it.cantidadEntregada===null||it.cantidadEntregada===undefined) e.push('Cantidad entregada de "'+it.producto+'"'); else if(!cantidadValida(it.cantidadEntregada,0,1000)) e.push('Cantidad entregada de "'+it.producto+'" (número entero de 0 a 1000)'); });
   }
   if(id==='voz'){
     vozList.forEach((p,i)=>{
@@ -3313,9 +3319,9 @@ function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
     var pensando = agregar('Pensando…', 'a');
     try{
       // text/plain evita el preflight CORS, igual que el resto de la app
-      var res = await fetch(ARIA_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body: JSON.stringify({accion:'ayuda', pregunta: pregunta.slice(0,400), historial: historial.slice(-6), contexto: contextoAsesor()}), redirect:'follow'});
-      var data = await res.json();
+      if(typeof sinRed === 'function' && sinRed()) throw new Error('sin red');
+      var data = await fetchJSON(ARIA_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({accion:'ayuda', pregunta: pregunta.slice(0,400), historial: historial.slice(-6), contexto: contextoAsesor()}), redirect:'follow'}, 35000);
       var txt = data && data.respuesta ? data.respuesta : (data && data.error ? data.error : 'No pude responder en este momento.');
       pensando.textContent = txt;
       if(data && data.respuesta){ historial.push({role:'user', content: pregunta.slice(0,400)}, {role:'assistant', content: data.respuesta.slice(0,900)}); historial = historial.slice(-6); }
@@ -3678,6 +3684,7 @@ window.addEventListener('load', function(){ setTimeout(guiaBienvenida, 1100); })
   body.en-portada .fab-stack .merch-btn svg{width:22px;height:22px}
   body.en-portada .fab-stack .tut-btn{width:36px;height:36px;font-size:16px}
   body.en-portada .fab-stack .merch-btn small{display:none}
+  @media (max-width:360px){ body.en-portada .fab-stack{top:calc(env(safe-area-inset-top,0px) + 84px)} }
   @media (max-height:640px){ .fab-stack{bottom:80px;gap:7px} .fab-stack .merch-btn,.fab-stack .aria-btn{width:46px;height:46px} .fab-stack .tut-btn{width:40px;height:40px;font-size:18px} }
   @media (max-width:340px){ .mp-dos{flex-direction:column;align-items:center} .mp-dos .mp-phone{width:min(190px,60vw)} .mp-sl h2{font-size:22px} }
   html,body{max-width:100%;overflow-x:hidden}
