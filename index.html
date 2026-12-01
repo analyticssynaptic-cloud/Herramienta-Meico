@@ -954,18 +954,31 @@ function fetchConTimeout(url, opts, ms){
     fetch(url, opts).then(function(r){ clearTimeout(t); resolve(r); }, function(e){ clearTimeout(t); reject(e); });
   });
 }
-const ERROR_TRANSITORIO = /lock|tiempo de espera|timeout|Service invoked too many|Service unavailable|try again/i;
+/* Pide y lee el JSON completo dentro del mismo tiempo límite (una respuesta que se queda a medias no bloquea nada). */
+function fetchJSON(url, opts, ms){
+  return new Promise(function(resolve, reject){
+    let ctrl = null;
+    if (typeof AbortController !== 'undefined') { ctrl = new AbortController(); opts = Object.assign({}, opts, { signal: ctrl.signal }); }
+    let listo = false;
+    const t = setTimeout(function(){ if (listo) return; listo = true; if (ctrl) { try { ctrl.abort(); } catch (e) {} } reject(new Error('Tiempo de espera agotado (señal lenta)')); }, ms);
+    fetch(url, opts).then(function(r){ return r.text(); }).then(function(txt){
+      if (listo) return; listo = true; clearTimeout(t);
+      try { resolve(JSON.parse(txt)); } catch (e) { reject(new Error('Respuesta no válida del servidor')); }
+    }, function(e){ if (listo) return; listo = true; clearTimeout(t); reject(e); });
+  });
+}
+/* Solo estos errores son definitivos (faltan datos). Cualquier otro (Drive, hoja, cuota, lock, red) se reintenta solo. */
+const ERROR_VALIDACION = /obligatori|vac[ií]o|PIN incorrecto/i;
 
 /* Un solo intento de envío. Devuelve {ok,data} | {validacion,error} (el backend lo rechazó: reintentar no sirve) | {red,error}. */
 async function intentarEnvio(payload, maxTimeoutMs){
   const body = JSON.stringify(payload);
   const ms = Math.min(maxTimeoutMs || 45000, 20000 + Math.round(body.length / 30));
   try {
-    const res = await fetchConTimeout(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, redirect: 'follow' }, ms);
-    const data = await res.json(); /* si el operador devuelve HTML en vez de JSON, lanza y cae al catch como falla de red */
+    const data = await fetchJSON(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, redirect: 'follow' }, ms); /* HTML o respuesta cortada = falla de red */
     if (data && data.success) { fallasSeguidas = 0; return { ok: true, data: data }; }
     const msg = (data && data.error) || 'desconocido';
-    if (ERROR_TRANSITORIO.test(msg)) return { ok: false, red: true, error: msg };
+    if (!ERROR_VALIDACION.test(msg)) { fallasSeguidas++; ultimaFalla = Date.now(); return { ok: false, red: true, error: msg }; }
     fallasSeguidas = 0;
     return { ok: false, validacion: true, error: msg };
   } catch (err) {
@@ -983,21 +996,58 @@ function generarRegistroId(){
   return 'MNV-' + d.getFullYear() + n(d.getMonth() + 1) + n(d.getDate()) + '-' + n(d.getHours()) + n(d.getMinutes()) + n(d.getSeconds()) + '-' + Math.floor(Math.random() * 1000);
 }
 
-/* Envía; si la red está mala o falla, deja la gestión en la cola del celular para enviarla sola después. */
+/* Envío a prueba de mala señal:
+   1) la gestión se guarda PRIMERO en el celular (si se apaga o se cierra a mitad del envío, no se pierde);
+   2) se intenta enviar; con red mala queda en cola y se envía sola después;
+   3) si tarda, aparece «Seguir trabajando»: el envío continúa por detrás y la pantalla se libera. */
+let _saltarEspera = null;
 function enviarGestionResiliente(payload, finalizar){
   payload.clientTs = Date.now();
-  return enSerie(async function(){
-    if (!redInestable()) {
-      for (let i = 1; i <= 2; i++) {
-        const r = await intentarEnvio(payload, 45000);
-        if (r.ok) { await outboxDel(payload.registroId); return r; }
-        if (r.validacion) return r;
-        if (i < 2) await esperar(1200);
-      }
+  let avisarUI; const paraUI = new Promise(function(r){ avisarUI = r; });
+  let avisado = false; const responder = function(x){ if (!avisado) { avisado = true; avisarUI(x); } };
+  enSerie(async function(){
+    const previo = await outboxGet(payload.registroId);
+    const guardadoLocal = await outboxPut({ registroId: payload.registroId, payload: payload, finalizar: !!finalizar, creado: Date.now(), rechazos: 0 });
+    if (redInestable()) { responder(guardadoLocal ? { ok: false, encolado: true } : { ok: false, sinAlmacenamiento: true }); return; }
+    const envio = (async function(){
+      const t0 = Date.now();
+      let r = await intentarEnvio(payload, 45000);
+      /* falló rápido (corte momentáneo): un reintento corto; si tardó, no se hace esperar más al asesor */
+      if (r.red && Date.now() - t0 < 8000 && !sinRed()) { await esperar(1500); r = await intentarEnvio(payload, 45000); }
+      return r;
+    })();
+    let tSaltar = null;
+    if (guardadoLocal) tSaltar = setTimeout(mostrarSaltarEspera, 6000);
+    const saltado = new Promise(function(res){ _saltarEspera = function(){ res({ saltado: true }); }; });
+    const r = await Promise.race([envio, saltado]);
+    clearTimeout(tSaltar); _saltarEspera = null;
+    if (r.saltado) responder({ ok: false, encolado: true, enCurso: true });
+    const rr = r.saltado ? await envio : r;     /* la fila de envíos espera a que este termine: nunca se cruzan versiones */
+    if (rr.ok) {
+      const actual = await outboxGet(payload.registroId);
+      if (actual && actual.payload && actual.payload.clientTs === payload.clientTs) await outboxDel(payload.registroId);
+      if (avisado) aplicarRespuestaEnviada(payload, rr.data, true); else responder(rr);
+    } else if (rr.validacion) {
+      if (previo) await outboxPutRaw(previo); else await outboxDel(payload.registroId);
+      responder(rr);
+    } else {
+      responder(guardadoLocal ? { ok: false, encolado: true } : { ok: false, sinAlmacenamiento: true });
     }
-    const guardado = await outboxPut({ registroId: payload.registroId, payload: payload, finalizar: !!finalizar, creado: Date.now(), rechazos: 0 });
-    return guardado ? { ok: false, encolado: true } : { ok: false, sinAlmacenamiento: true };
   });
+  return paraUI;
+}
+function mostrarSaltarEspera(){
+  const ov = document.getElementById('loadingOverlay'); if (!ov || !ov.classList.contains('show')) return;
+  document.getElementById('loadingMsg').textContent = 'La señal está lenta. Tu gestión YA quedó guardada en el celular.';
+  let b = document.getElementById('btnSaltarEspera');
+  if (!b) {
+    b = document.createElement('button'); b.type = 'button'; b.id = 'btnSaltarEspera';
+    b.style.cssText = 'margin-top:14px;width:100%;border:0;border-radius:12px;padding:13px;font:800 14px/1.2 inherit;background:#7B1E4B;color:#fff;cursor:pointer;min-height:46px';
+    b.textContent = 'Seguir trabajando (se envía solo)';
+    b.onclick = function(){ if (_saltarEspera) _saltarEspera(); };
+    ov.querySelector('.modal').appendChild(b);
+  }
+  b.style.display = 'block';
 }
 
 // ===== COLA OFFLINE (IndexedDB, con respaldo en localStorage) =====
@@ -1014,22 +1064,26 @@ function obAbrir(){
   });
 }
 function idbReq(req){ return new Promise(function(res, rej){ req.onsuccess = function(){ res(req.result); }; req.onerror = function(){ rej(req.error); }; }); }
+/* Escritura confirmada: solo cuenta como guardada cuando la transacción termina (con memoria llena, aborta después del onsuccess). */
+function idbEscribir(fn){ return obAbrir().then(function(db){ if (!db) throw new Error('sin IDB'); return new Promise(function(res, rej){
+  let tx; try { tx = db.transaction(OB_STORE, 'readwrite'); fn(tx.objectStore(OB_STORE)); } catch (e) { _obDB = null; return rej(e); }
+  tx.oncomplete = function(){ res(true); }; tx.onabort = tx.onerror = function(){ _obDB = null; rej(tx.error || new Error('IDB abortada')); }; }); }); }
 function obLeerLS(){ try { return JSON.parse(localStorage.getItem(OB_LS) || '[]'); } catch (e) { return []; } }
 function obEscribirLS(arr){ try { localStorage.setItem(OB_LS, JSON.stringify(arr)); return true; } catch (e) { return false; } }
 
+/* La cola junta lo de IndexedDB y lo de localStorage (respaldo): por id gana la versión más nueva. */
+function obMezclar(a, b){ const m = {}; a.concat(b).forEach(function(x){ if (!x || !x.registroId) return; const p = m[x.registroId]; const tx = (x.payload && x.payload.clientTs) || 0, tp = p ? ((p.payload && p.payload.clientTs) || 0) : -1; if (!p || tx >= tp) m[x.registroId] = x; }); return Object.keys(m).map(function(k){ return m[k]; }); }
 async function outboxAll(){
+  let idb = [];
   const db = await obAbrir();
-  if (db) { try { return await idbReq(db.transaction(OB_STORE).objectStore(OB_STORE).getAll()); } catch (e) {} }
-  return obLeerLS();
+  if (db) { try { idb = await idbReq(db.transaction(OB_STORE).objectStore(OB_STORE).getAll()); } catch (e) { _obDB = null; } }
+  return obMezclar(idb || [], obLeerLS());
 }
 async function outboxGet(id){
-  const db = await obAbrir();
-  if (db) { try { return (await idbReq(db.transaction(OB_STORE).objectStore(OB_STORE).get(id))) || null; } catch (e) {} }
-  return obLeerLS().filter(function(x){ return x.registroId === id; })[0] || null;
+  return (await outboxAll()).filter(function(x){ return x.registroId === id; })[0] || null;
 }
 async function outboxPutRaw(item){
-  const db = await obAbrir();
-  if (db) { try { await idbReq(db.transaction(OB_STORE, 'readwrite').objectStore(OB_STORE).put(item)); return true; } catch (e) {} }
+  try { await idbEscribir(function(st){ st.put(item); }); const ls = obLeerLS(); if (ls.some(function(x){ return x.registroId === item.registroId; })) obEscribirLS(ls.filter(function(x){ return x.registroId !== item.registroId; })); return true; } catch (e) {}
   const arr = obLeerLS().filter(function(x){ return x.registroId !== item.registroId; }); arr.push(item);
   return obEscribirLS(arr);
 }
@@ -1042,8 +1096,7 @@ async function outboxPut(item){
   return ok;
 }
 async function outboxDel(id){
-  const db = await obAbrir();
-  if (db) { try { await idbReq(db.transaction(OB_STORE, 'readwrite').objectStore(OB_STORE).delete(id)); } catch (e) {} }
+  try { await idbEscribir(function(st){ st.delete(id); }); } catch (e) {}
   const arr = obLeerLS(); if (arr.length) obEscribirLS(arr.filter(function(x){ return x.registroId !== id; }));
   actualizarPill();
 }
@@ -1052,7 +1105,8 @@ async function outboxDel(id){
 let vaciando = false;
 async function vaciarOutbox(forzar){
   if (vaciando || sinRed()) return;
-  if (!forzar && redMuyLenta()) return;
+  if (!forzar && redMuyLenta() && Date.now() - (window._ult2g || 0) < 90000) return; /* 2G: igual se intenta, cada 90 s */
+  window._ult2g = Date.now();
   vaciando = true;
   try {
     const ids = (await outboxAll()).filter(function(x){ return !x.muerto; }).map(function(x){ return x.registroId; });
@@ -1081,10 +1135,14 @@ function aplicarRespuestaEnviada(payload, data, desdeCola){
   if (data.registroId && data.registroId === registroId) {
     const g = (payload && payload.gestion) || {};
     if (data.asesorNombre && data.asesorNombre !== getAsesorNombre()) { const el = document.getElementById('asesorNombreTexto'); if (el) el.value = data.asesorNombre; asesorSel.nombre = data.asesorNombre; onIdentChange(); }
-    if (data.fotoIngresoURL) { fotoIngresoURL = data.fotoIngresoURL; if (fotoIngreso === g.fotoIngreso) fotoIngreso = ''; }
-    if (data.fotoSalidaURL) { fotoSalidaURL = data.fotoSalidaURL; if (fotoSalida === g.fotoSalida) fotoSalida = ''; }
-    if (data.fotoPremiosURL) { fotoPremiosURL = data.fotoPremiosURL; if (fotoPremios === g.fotoPremios) fotoPremios = ''; }
-    if (data.fotoExitoURL) { fotoExitoURL = data.fotoExitoURL; if (fotoExito === g.fotoExito) fotoExito = ''; }
+    /* solo si la foto en pantalla es la misma que se envió (si la cambiaron después, se respeta la nueva) */
+    if (data.fotoIngresoURL && (fotoIngreso === g.fotoIngreso || !fotoIngreso)) { fotoIngresoURL = data.fotoIngresoURL; fotoIngreso = ''; }
+    if (data.fotoSalidaURL && (fotoSalida === g.fotoSalida || !fotoSalida)) { fotoSalidaURL = data.fotoSalidaURL; fotoSalida = ''; }
+    if (data.fotoPremiosURL && (fotoPremios === g.fotoPremios || !fotoPremios)) { fotoPremiosURL = data.fotoPremiosURL; fotoPremios = ''; }
+    if (data.fotoExitoURL && (fotoExito === g.fotoExito || !fotoExito)) { fotoExitoURL = data.fotoExitoURL; fotoExito = ''; }
+    if (Array.isArray(data.competenciaURLs) && Array.isArray(g.competenciaEvidencias) && typeof competenciaList !== 'undefined') {
+      data.competenciaURLs.forEach(function(u, i){ const ev = competenciaList[i], env = g.competenciaEvidencias[i]; if (u && ev && env && (ev.foto === env.foto || !ev.foto)) { ev.fotoURL = u; ev.foto = ''; } });
+    }
     persistir(); persistirFotos();
   }
   if (desdeCola) {
@@ -1114,6 +1172,8 @@ async function actualizarPill(){
 
 function iniciarResiliencia(){
   aplicarAjustesPlataforma();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(function(){}); } catch (e) {} }
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') vaciarOutbox(false); });
   window.addEventListener('online', function(){ setTimeout(function(){ vaciarOutbox(false); }, 1500); });
   const c = conexionInfo(); if (c && c.addEventListener) c.addEventListener('change', function(){ vaciarOutbox(false); });
   setInterval(function(){ vaciarOutbox(false); }, 20000);
@@ -1493,7 +1553,6 @@ function comenzar(){
   p.classList.add('hide');
   window._portadaTimer=setTimeout(()=>{ p.style.display='none'; },650);
   persistir(); persistirFotos();
-  registroPromise=guardarSilencioso();
 }
 function reabrirPortada(){
   window._comenzando=false;
@@ -1650,13 +1709,15 @@ function capturarUbicacion(){
   const t=document.getElementById('locTitle'), d=document.getElementById('locDesc'), btn=document.getElementById('btnGPS');
   if(!navigator.geolocation){ d.textContent='Tu dispositivo no soporta geolocalización.'; return; }
   t.textContent='Obteniendo ubicación...'; d.textContent='Permite el acceso a tu ubicación'; btn.disabled=true;
+  clearTimeout(window._gpsVigia);
+  window._gpsVigia=setTimeout(function(){ if(!(ubicacion.lat&&ubicacion.lng)){ btn.disabled=false; t.textContent='La ubicación está tardando'; d.textContent='Revisa que el GPS esté activo y toca «Actualizar ubicación».'; } }, 40000);
   const ok = pos => {
     ubicacion.lat=+pos.coords.latitude.toFixed(6); ubicacion.lng=+pos.coords.longitude.toFixed(6); ubicacion.acc=Math.round(pos.coords.accuracy);
-    aplicarUbicacionUI();
+    clearTimeout(window._gpsVigia); aplicarUbicacionUI(); try{ persistir(); }catch(e){}
     btn.disabled=false; btn.innerHTML='<svg class="icon icon-sm"><use href="#i-refresh"/></svg>Volver a capturar';
   };
   const fallo = err => {
-    btn.disabled=false; t.textContent='No se pudo obtener la ubicación';
+    clearTimeout(window._gpsVigia); btn.disabled=false; t.textContent='No se pudo obtener la ubicación';
     d.textContent = err.code===1
       ? (PLAT.ios ? 'Permiso denegado. Actívalo en Ajustes > Privacidad > Localización > Safari.' : 'Permiso denegado. Actívalo en el navegador (candado junto a la dirección).')
       : 'Intenta de nuevo en un lugar abierto.';
@@ -1705,7 +1766,7 @@ function leerCacheParametrizacion(){
     const obj = JSON.parse(raw);
     if(!obj || !obj.data || !obj.guardadoEn) return null;
     // Copia demasiado vieja (>1h): mejor no usarla ni como respaldo instantáneo.
-    if((Date.now()-obj.guardadoEn) > 60*60*1000) return null;
+    if((Date.now()-obj.guardadoEn) > 30*24*60*60*1000) return null; /* hasta 30 días: sin señal sirve igual; con señal se refresca */
     return obj.data;
   }catch(e){ return null; }
 }
@@ -1716,8 +1777,7 @@ async function refrescarParametrizacion(mostrarErrorSiFalla, intentos){
   intentos = intentos || 1;
   for (let i=1; i<=intentos; i++){
     try{
-      const res=await fetchConTimeout(GAS_URL+'?action=parametrizacion',{redirect:'follow'},25000);
-      const data=await res.json();
+      const data=await fetchJSON(GAS_URL+'?action=parametrizacion',{redirect:'follow'},25000);
       if(data&&data.success&&Array.isArray(data.pdvs)&&data.pdvs.length>0){
         guardarCacheParametrizacion(data);
         aplicarParametrizacion(data);
@@ -2231,13 +2291,14 @@ function persistir(){
       fotoIngresoURL, fotoSalidaURL, fotoPremiosURL, fotoExitoURL, ejecEstados, ejecConfirmado, campos, asesorSel,
       listas:{ ventasList, degustacionesList, pacList, vozList, premiosEntregados, competenciaList: competenciaList.map(ev=>Object.assign({},ev,{foto:''})) } };
     localStorage.setItem(LS_KEY, JSON.stringify(data));
-  }catch(e){}
+  }catch(e){ avisoMemoriaLlena(); }
 }
+function avisoMemoriaLlena(){ if(window._avisoMem) return; window._avisoMem=true; try{ toast('La memoria del navegador está llena: libera espacio en el celular para no perder tu sesión.', true, 6000); }catch(e){} }
 function persistirFotos(){
   try{
     const competenciaFotos={}; competenciaList.forEach(ev=>{ if(ev.foto) competenciaFotos[ev.id]=ev.foto; });
     localStorage.setItem(LS_FOTOS, JSON.stringify({ fotoIngreso, fotoSalida, fotoPremios, fotoExito, competenciaFotos }));
-  }catch(e){}
+  }catch(e){ avisoMemoriaLlena(); }
 }
 function limpiarSesionLocal(){ try{ localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_FOTOS); }catch(e){} }
 function restaurarSesion(){
@@ -2404,9 +2465,12 @@ async function guardarModulo(id, finalizar){
   const eraNuevo=!registroId;
   if(!registroId) registroId=generarRegistroId(); /* el ID se genera aquí: así un guardado sin señal puede reenviarse luego sin duplicar la fila */
   const gestion=recolectarGestion();
+  const yaEstaba=!!saved[id];
   saved[id]=true;
   gestion.modulosGuardados=Object.keys(saved).filter(k=>saved[k]).join(', ');
   if(finalizar) gestion.horaSalidaPDV=new Date().toString();
+  { const kHi='meico_hi_'+registroId; let hi=0; try{ hi=+localStorage.getItem(kHi)||0; if(!hi){ hi=Date.now(); localStorage.setItem(kHi,String(hi)); } }catch(e){ hi=hi||Date.now(); }
+    gestion.horaIngresoCliente=hi; if(finalizar||id==='salida') gestion.horaSalidaCliente=Date.now(); }
   const tituloModulo=finalizar?'Finalizando gestión...':'Guardando '+(MODS.find(m=>m.id===id)||{}).label+'...';
   mostrarLoading(tituloModulo);
   // Envío resiliente: con señal buena se guarda de inmediato. Con señal mala/intermitente (sin red, 2G,
@@ -2427,17 +2491,17 @@ async function guardarModulo(id, finalizar){
     if(eraNuevo&&registroId) mostrarCodigoSesion();
     renderNav(); persistir();
     if(finalizar){ mostrarExito({registroId:registroId, pendiente:true}); }
-    else { toast('Sin buena señal: '+((MODS.find(m=>m.id===id)||{}).label||'módulo')+' guardado en el celular. Se enviará solo al volver la señal.', true, 4500); guiaSiguiente(id); }
+    else { toast(r.enCurso ? (((MODS.find(m=>m.id===id)||{}).label||'Módulo')+' guardado en el celular. Se está enviando por detrás.') : ('Sin buena señal: '+((MODS.find(m=>m.id===id)||{}).label||'módulo')+' guardado en el celular. Se enviará solo al volver la señal.'), true, 4500); guiaSiguiente(id); }
   } else if(r.validacion){
-    saved[id]=false; persistir(); alert('Error: '+(r.error||'desconocido'));
+    saved[id]=yaEstaba; persistir(); renderNav(); alert('Error: '+(r.error||'desconocido'));
   } else {
-    saved[id]=false; persistir();
+    saved[id]=yaEstaba; persistir(); renderNav();
     alert('No se pudo guardar: el celular no tiene espacio o permiso de almacenamiento para dejar la gestión en cola. Tu información sigue en pantalla — libera espacio o mejora la señal e intenta guardar de nuevo.');
   }
 }
 function toast(msg, warn, ms){ const t=document.getElementById('toast'); document.getElementById('toastMsg').textContent=msg; t.querySelector('.icon use').setAttribute('href', warn?'#i-alert':'#i-check'); t.classList.toggle('warn', !!warn); t.classList.add('show'); clearTimeout(window._tt); window._tt=setTimeout(()=>t.classList.remove('show'),ms||2200); }
 function mostrarLoading(m){ document.getElementById('loadingMsg').textContent=m; document.getElementById('loadingOverlay').classList.add('show'); }
-function ocultarLoading(){ document.getElementById('loadingOverlay').classList.remove('show'); }
+function ocultarLoading(){ document.getElementById('loadingOverlay').classList.remove('show'); const b=document.getElementById('btnSaltarEspera'); if(b) b.style.display='none'; }
 function mostrarExito(d){ document.getElementById('successInfo').textContent='Registro: '+d.registroId+(d.pendiente?' — PENDIENTE DE ENVÍO: quedó guardado en el celular y se enviará solo cuando haya buena señal. No borres los datos del navegador.':''); document.getElementById('successModal').classList.add('show'); }
 
 // ===== SALIDA DEL PDV (resumen) =====
@@ -3379,7 +3443,7 @@ function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 <button type="button" class="merch-btn" id="merchBtn" aria-label="Merchandising perfecto: guía de la visita ideal"><small>Merchandising perfecto</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" stroke-linejoin="round"/></svg></button>
 
 <div class="mp-ov" id="mpOv" role="dialog" aria-modal="true" aria-label="Merchandising perfecto">
-  <div class="mp-top"><div class="mp-bar" id="mpBar"></div><div class="mp-head"><span class="mp-n" id="mpN"></span><button type="button" class="mp-x" id="mpX" aria-label="Cerrar">✕</button></div></div>
+  <div class="mp-top"><div class="mp-bar" id="mpBar"></div><div class="mp-head"><span class="mp-n" id="mpN"></span><button type="button" class="mp-x" id="mpVoz" aria-label="Voz del tutorial" title="Voz">🔊</button><button type="button" class="mp-x" id="mpX" aria-label="Cerrar">✕</button></div></div>
   <div class="mp-body" id="mpBody"></div>
   <div class="mp-foot"><button type="button" class="mp-ant" id="mpAnt">Atrás</button><button type="button" class="mp-sig" id="mpSig">Siguiente</button></div>
 </div>
@@ -3518,17 +3582,29 @@ window.addEventListener('load', function(){ setTimeout(guiaBienvenida, 1100); })
           '<div class="mp-nota">Guía basada en el Plan RTM/Eficacia. Si tu supervisor pide algún ajuste, síguelo.</div>'; } }
   ];
 
+  var vozOn = true; try{ vozOn = localStorage.getItem('meico_merch_voz') !== '0'; }catch(e){}
+  function pintarVozBtn(){ var b = document.getElementById('mpVoz'); if(b) b.textContent = vozOn ? '🔊' : '🔇'; }
+  function narrar(){
+    if(!vozOn || !window.VOZ) return;
+    var d = S[idx], items = Array.prototype.map.call(body.querySelectorAll('.mp-lista li, .mp-check li'), function(li){ return li.textContent.replace(/^✓/, '').trim(); });
+    try{ window.VOZ.decir(d.t + '. ' + d.s + ' ' + items.join('. ')); }catch(e){}
+  }
   function pintar(atras){
     var d = S[idx];
-    bar.innerHTML = S.map(function(_,i){ return '<i class="'+(i<idx?'ok':(i===idx?'on':''))+'"></i>'; }).join('');
+    bar.innerHTML = S.map(function(_,i){ return '<i class="'+(i<idx?'ok':(i===idx?'on':''))+'" data-i="'+i+'" role="button" aria-label="Ir al paso '+(i+1)+'"></i>'; }).join('');
     nom.textContent = (idx+1)+' / '+S.length+' · '+d.n;
     body.innerHTML = '<div class="mp-sl'+(atras?' atras':'')+'"><h2>'+d.t+'</h2><p class="mp-s">'+d.s+'</p>'+d.v()+'</div>';
     body.scrollTop = 0;
     document.getElementById('mpAnt').style.visibility = idx ? 'visible' : 'hidden';
     document.getElementById('mpSig').textContent = idx === S.length-1 ? '¡Listo, a vender!' : 'Siguiente';
+    if(idx === 0) body.querySelector('.mp-sl').insertAdjacentHTML('beforeend', '<div class="mp-pista">Desliza o toca «Siguiente» <span>👉</span></div>');
+    if(idx === S.length-1) body.querySelector('.mp-sl').insertAdjacentHTML('afterbegin', '<div class="mp-confeti" aria-hidden="true">' + Array.from({length:22}).map(function(_,i){ var c=['#E9CF8F','#C9A24A','#fff','#e58a9b','#25d366'][i%5]; return '<i style="left:'+(4+i*4.3)+'%;background:'+c+';animation-delay:'+(i%7)*0.12+'s;animation-duration:'+(1.6+(i%5)*0.25)+'s"></i>'; }).join('') + '</div>');
+    pintarVozBtn(); setTimeout(narrar, 450);
   }
   function abrir(){ idx = 0; ov.classList.add('on'); pintar(); try{ localStorage.setItem('meico_merch_visto','1'); }catch(e){} }
-  function cerrar(){ ov.classList.remove('on'); }
+  function cerrar(){ ov.classList.remove('on'); try{ if(window.VOZ) window.VOZ.callar(); }catch(e){} }
+  bar.addEventListener('click', function(e){ var i = e.target && e.target.getAttribute && e.target.getAttribute('data-i'); if(i === null || i === undefined) return; var n = +i; if(n !== idx){ var atras = n < idx; idx = n; pintar(atras); } });
+  document.getElementById('mpVoz').onclick = function(){ vozOn = !vozOn; try{ localStorage.setItem('meico_merch_voz', vozOn ? '1' : '0'); }catch(e){} pintarVozBtn(); if(vozOn) narrar(); else { try{ window.VOZ.callar(); }catch(e){} } };
   function sig(){ if(idx >= S.length-1){ cerrar(); return; } idx++; pintar(); }
   function ant(){ if(idx > 0){ idx--; pintar(true); } }
   document.getElementById('merchBtn').addEventListener('click', abrir);
@@ -3558,7 +3634,11 @@ window.addEventListener('load', function(){ setTimeout(guiaBienvenida, 1100); })
   .fab-stack{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:9000;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
   .fab-stack>*{pointer-events:auto;position:relative !important;right:auto !important;bottom:auto !important;left:auto !important;top:auto !important;margin:0 !important;flex-shrink:0}
   body.fab-off .fab-stack{display:none}
-  body.en-portada .fab-stack{top:calc(env(safe-area-inset-top,0px) + 62px);bottom:auto;flex-direction:row;gap:8px}
+  .fab-stack .merch-btn,.fab-stack .aria-btn{width:50px;height:50px}
+  .fab-stack .merch-btn svg{width:25px;height:25px}
+  .fab-stack .tut-btn{width:42px;height:42px;font-size:19px}
+  #stage::after{content:"";display:block;height:170px} /* espacio final: el último botón de cada módulo nunca queda debajo de los flotantes */
+  body.en-portada .fab-stack{top:calc(env(safe-area-inset-top,0px) + 66px);bottom:auto;flex-direction:column;gap:8px;right:10px}
   body.en-portada .fab-stack .merch-btn,body.en-portada .fab-stack .aria-btn{width:42px;height:42px}
   body.en-portada .fab-stack .merch-btn svg{width:22px;height:22px}
   body.en-portada .fab-stack .tut-btn{width:36px;height:36px;font-size:16px}
@@ -3586,5 +3666,17 @@ window.addEventListener('load', function(){ setTimeout(guiaBienvenida, 1100); })
   }, 300);
 })();
 </script>
+
+<style>
+  .mp-head .mp-x + .mp-x{margin-left:6px}
+  .mp-bar i{cursor:pointer;height:5px;padding:6px 0;background-clip:content-box}
+  .mp-pista{margin-top:18px;text-align:center;font-size:13px;color:#E9CF8F;font-weight:700;opacity:0;animation:mpItem .6s ease 1.6s forwards}
+  .mp-pista span{display:inline-block;animation:mpMano 1.2s ease-in-out infinite}
+  .mp-confeti{position:relative;height:0}
+  .mp-confeti i{position:absolute;top:-10px;width:7px;height:12px;border-radius:2px;opacity:0;animation:mpConfeti 2s ease-out forwards}
+  @keyframes mpMano{0%,100%{transform:translateX(0)}50%{transform:translateX(8px)}}
+  @keyframes mpConfeti{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(240px) rotate(540deg)}}
+  @media (prefers-reduced-motion:reduce){.mp-confeti,.mp-pista span{animation:none!important;display:none}}
+</style>
 </body>
 </html>
