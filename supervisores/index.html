@@ -424,7 +424,68 @@ function idVino(nombre){
   if(/mucho/.test(t)) return /blanca/.test(t) ? 'mucho-mas-blanca' : 'mucho-mas-negra';
   return '';
 }
-function imgVino(n){ var id=idVino(n); return id ? FOTOS + id + '.jpg' : ''; }
+// ===== Ilustraciones de producto (cuando no hay foto real): empaque vectorial con la marca y el nombre =====
+function ilusProducto(nombre, marca, cat){
+  var n = String(nombre||''), m = String(marca||'');
+  var t = n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  var mm = (m||n).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  var PAL = {heinz:['#C8102E','#FFFFFF'], kraft:['#1F3C88','#F4B400'], selecto:['#1B6E3A','#F2C14E'], carbonell:['#B3151B','#F2B705'],
+             franklin:['#12486B','#E8F1F7'], costeno:['#0B7A3B','#F7E08A'], altezza:['#2F3A40','#E0E6E9']};
+  var k = /heinz/.test(mm)?'heinz':/kraft/.test(mm)?'kraft':/selecto/.test(mm)?'selecto':/carbonell/.test(mm)?'carbonell':/franklin/.test(mm)?'franklin':/coste/.test(mm)?'costeno':/altezza/.test(mm)?'altezza':'';
+  var P = PAL[k] || ['#7B1E4B','#F6EDE6'], c1 = P[0], c2 = P[1];
+  // nombre corto para la etiqueta
+  var corto = n.replace(new RegExp(m.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'ig'),'').replace(/\b\d+([.,]\d+)?\s?(ml|g|gr|kg|l|w)\b/ig,'').replace(/\b(doypack|vidrio|lata|botella|enlatado|enlatada|en|de|la|el|x\d+)\b/ig,'').replace(/[()"]/g,'').replace(/\s+/g,' ').trim();
+  var pal = corto.split(' ').filter(Boolean), l1 = '', l2 = '';
+  pal.forEach(function(w){ if((l1+' '+w).trim().length <= 11 && !l2) l1 = (l1+' '+w).trim(); else if((l2+' '+w).trim().length <= 11) l2 = (l2+' '+w).trim(); });
+  if(!l1) l1 = (pal[0]||'').slice(0,11);
+  var E = function(x){ return String(x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  var marcaTxt = E((m||'').toUpperCase().slice(0,13));
+  var sombra = '<ellipse cx="50" cy="114" rx="26" ry="3.4" fill="#000" opacity=".13"/>';
+  var brillo = function(x,y,h){ return '<rect x="'+x+'" y="'+y+'" width="3.2" height="'+h+'" rx="1.6" fill="#fff" opacity=".28"/>'; };
+  var etiqueta = function(x,y,w,h,col,txtCol){
+    return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="2" fill="'+col+'"/>' +
+      '<text x="50" y="'+(y+h*.32)+'" font-size="'+(marcaTxt.length>10?4.4:5.6)+'" font-weight="800" text-anchor="middle" fill="'+txtCol+'" font-family="Arial,sans-serif" opacity=".85">'+marcaTxt+'</text>' +
+      '<text x="50" y="'+(y+h*.62)+'" font-size="'+(l1.length>8?5.8:7.2)+'" font-weight="800" text-anchor="middle" fill="'+txtCol+'" font-family="Arial,sans-serif">'+E(l1)+'</text>' +
+      (l2 ? '<text x="50" y="'+(y+h*.86)+'" font-size="'+(l2.length>8?5.8:7.2)+'" font-weight="800" text-anchor="middle" fill="'+txtCol+'" font-family="Arial,sans-serif">'+E(l2)+'</text>' : '');
+  };
+  var cuerpo = '', esVino = /vinos/i.test(cat||'') || /vino|malbec|cabernet|merlot|sauvignon|chardonnay|carmenere|syrah|shiraz|pinot|rose\b|rosado|espumos|brut|lambrusco|crianza|reserva|tempranillo|moscato|riesling|blend/.test(t);
+  if(/licuadora|sanduchera|ventilador|asador/.test(t)){
+    if(/licuadora/.test(t)) cuerpo = '<path d="M34 18h32l-4 56H38z" fill="#dfeef2" stroke="#9db8c0" stroke-width="1.5"/><rect x="31" y="12" width="38" height="8" rx="3" fill="#2F3A40"/><rect x="28" y="74" width="44" height="34" rx="6" fill="#2F3A40"/><circle cx="50" cy="91" r="6" fill="#C9A24A"/><rect x="38" y="30" width="24" height="3" fill="#9db8c0" opacity=".6"/>';
+    else if(/ventilador/.test(t)) cuerpo = '<circle cx="50" cy="46" r="32" fill="#fff" stroke="#2F3A40" stroke-width="2.5"/><circle cx="50" cy="46" r="22" fill="none" stroke="#c9d3d8" stroke-width="1.5"/><g fill="#2F3A40" opacity=".85"><ellipse cx="50" cy="31" rx="6" ry="13"/><ellipse cx="50" cy="61" rx="6" ry="13"/><ellipse cx="35" cy="46" rx="13" ry="6"/><ellipse cx="65" cy="46" rx="13" ry="6"/></g><circle cx="50" cy="46" r="5" fill="#C9A24A"/><rect x="47" y="78" width="6" height="22" fill="#2F3A40"/><rect x="32" y="100" width="36" height="8" rx="4" fill="#2F3A40"/>';
+    else cuerpo = '<rect x="12" y="62" width="76" height="26" rx="8" fill="#2F3A40"/><rect x="16" y="42" width="68" height="24" rx="8" fill="#455a64"/><rect x="22" y="48" width="56" height="3" rx="1.5" fill="#C9A24A" opacity=".8"/><rect x="82" y="66" width="12" height="6" rx="3" fill="#C9A24A"/><rect x="18" y="90" width="64" height="6" rx="3" fill="#1e272c"/>';
+    cuerpo += '<text x="50" y="'+(/ventilador/.test(t)?'118':'108')+'" font-size="6.4" font-weight="800" text-anchor="middle" fill="#2F3A40" font-family="Arial,sans-serif">ALTEZZA</text>';
+  } else if(esVino){
+    var col = /espumos|brut|champ|prosecco|ice|nuit/.test(t) ? '#2d4a2a' : /ros[ea]|rosado|rosato/.test(t) ? '#e58a9b' : /blanc|bianco|sauvignon|chardonnay|riesling|moscato|dorad/.test(t) ? '#cfdc8a' : '#3a0f1c';
+    var cap = /espumos|brut|champ|prosecco|ice|nuit/.test(t) ? '#C9A24A' : '#7B1E4B';
+    var clara = col === '#cfdc8a' || col === '#e58a9b';
+    cuerpo = '<path d="M44 8h12v30c0 8 14 12 14 26v44c0 3-2 6-6 6H36c-4 0-6-3-6-6V64c0-14 14-18 14-26z" fill="'+col+'"/><rect x="43" y="6" width="14" height="16" rx="2" fill="'+cap+'"/>' + brillo(34,66,36) +
+      etiqueta(31,72,38,30,'#FBF5EE','#3a0f1c').replace(/fill="#3a0f1c"/g, 'fill="#4a1530"');
+  } else if(/aceite/.test(t)){
+    cuerpo = '<path d="M44 10h12v22c0 6 12 9 12 20v52c0 3-2 6-6 6H38c-4 0-6-3-6-6V52c0-11 12-14 12-20z" fill="#9aa82a"/><rect x="43" y="4" width="14" height="10" rx="2" fill="#1B6E3A"/>' + brillo(36,58,34) + etiqueta(33,64,34,34,c2==='#FFFFFF'?'#FBF5EE':'#FBF5EE',c1);
+  } else if(/aguardiente|licor|ron\b|whisky|vodka/.test(t)){
+    cuerpo = '<path d="M44 8h12v28c0 6 14 10 14 24v46c0 4-2 6-6 6H36c-4 0-6-2-6-6V60c0-14 14-18 14-24z" fill="#d6ece0" stroke="#9cc3ae" stroke-width="1"/><rect x="43" y="4" width="14" height="10" rx="2" fill="'+c1+'"/>' + etiqueta(31,64,38,34,c1,c2);
+  } else if(/ginger|tonic|tonica|lemon|soda|agua/.test(t)){
+    cuerpo = '<path d="M42 12h16v18c0 6 12 10 12 22v52c0 3-2 6-6 6H36c-4 0-6-3-6-6V52c0-12 12-16 12-22z" fill="#cfe6f2"/><rect x="41" y="6" width="18" height="9" rx="2" fill="#C9A24A"/>' + brillo(34,56,40) + etiqueta(31,60,38,36,c1,c2);
+  } else if(/compota|vidrio/.test(t)){
+    cuerpo = '<rect x="30" y="44" width="40" height="62" rx="9" fill="#f6dfb9" stroke="#e5c796" stroke-width="1"/><rect x="31" y="32" width="38" height="14" rx="3" fill="'+c1+'"/>' + brillo(34,52,40) + etiqueta(32,62,36,34,'#FFFFFF',c1);
+  } else if(/doypack|grill pack/.test(t)){
+    cuerpo = '<path d="M26 26h48l3 74c0 5-3 8-8 8H31c-5 0-8-3-8-8z" fill="'+c1+'"/><rect x="26" y="20" width="48" height="8" rx="2" fill="'+c1+'" opacity=".75"/><rect x="58" y="10" width="12" height="12" rx="3" fill="#fff"/>' + etiqueta(30,48,40,36,c2==='#FFFFFF'?'#FFFFFF':c2,c1);
+  } else if(/salsa de tomate|mostaza|ketchup/.test(t)){
+    cuerpo = '<path d="M38 26h24c6 0 12 6 12 14v62c0 4-4 8-8 8H34c-4 0-8-4-8-8V40c0-8 6-14 12-14z" fill="'+c1+'"/><rect x="42" y="12" width="16" height="16" rx="3" fill="#fff"/><rect x="45" y="6" width="10" height="8" rx="2" fill="#fff"/>' + brillo(31,44,44) + etiqueta(31,60,38,34,'#FFFFFF',c1);
+  } else if(/mayonesa|pepinillo|relish|kraft/.test(t) && !/mac/.test(t)){
+    cuerpo = '<rect x="26" y="40" width="48" height="66" rx="10" fill="#fdf6df" stroke="#eadfae" stroke-width="1"/><rect x="28" y="28" width="44" height="14" rx="4" fill="'+c1+'"/>' + brillo(31,50,44) + etiqueta(29,60,42,36,c1,c2);
+  } else if(/mac & cheese|mac and cheese|mac\b/.test(t)){
+    cuerpo = '<rect x="22" y="22" width="56" height="86" rx="3" fill="#F4B400"/><path d="M22 22h56l-6-8H28z" fill="#d89a00"/>' + etiqueta(26,50,48,40,'#1F3C88','#FFFFFF');
+  } else if(/lata|enlatad|crema de coco|leche de coco|lychee|vegetales|sardina|tomates|duraznos|arvejas|maiz|mix/.test(t)){
+    cuerpo = '<rect x="26" y="22" width="48" height="84" rx="4" fill="'+c1+'"/><ellipse cx="50" cy="22" rx="24" ry="5" fill="#d9dedd"/><ellipse cx="50" cy="106" rx="24" ry="4" fill="#000" opacity=".12"/>' + brillo(30,30,66) + etiqueta(29,44,42,44,c2,c1);
+  } else {
+    cuerpo = '<rect x="24" y="24" width="52" height="82" rx="4" fill="'+c1+'"/>' + brillo(28,30,66) + etiqueta(27,46,46,38,c2,c1);
+  }
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">' + sombra + cuerpo + '</svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function imgVino(n){ var id=idVino(n); if(id) return FOTOS + id + '.jpg'; return n ? ilusProducto(n,'','') : ''; }
 // API del Apps Script del Sheet de resultados (text/plain evita el preflight CORS)
 function api(cuerpo){
   if(/PEGA_AQUI/.test(DASH_URL)) return Promise.reject(new Error('Falta configurar la URL del dashboard.'));
