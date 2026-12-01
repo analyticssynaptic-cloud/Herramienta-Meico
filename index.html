@@ -3291,7 +3291,7 @@ function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
   .merch-btn svg{width:28px;height:28px;stroke:#4a1530;fill:#fff3c9;stroke-width:1.6;animation:mbStar 3s ease-in-out infinite}
   .merch-btn::before,.merch-btn::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid rgba(201,162,74,.7);animation:mbOnda 2.6s ease-out infinite}
   .merch-btn::after{animation-delay:1.3s}
-  .merch-btn small{position:absolute;right:62px;top:50%;transform:translateY(-50%);background:#4a1530;color:#fff;font:700 11px/1 inherit;padding:6px 9px;border-radius:9px;white-space:nowrap;animation:mbTag 7s ease-in-out 1.2s 1 both;pointer-events:none}
+  .merch-btn small{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);background:#4a1530;color:#fff;font:700 11px/1 inherit;padding:6px 9px;border-radius:9px;white-space:nowrap;animation:mbTag 7s ease-in-out 1.2s 1 both;pointer-events:none}
   .merch-btn:active{transform:scale(.93)}
   @keyframes mbStar{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(18deg) scale(1.12)}}
   @keyframes mbOnda{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.7);opacity:0}}
@@ -3429,10 +3429,58 @@ window.addEventListener('load', function(){ setTimeout(guiaBienvenida, 1100); })
   function phone(img, ring){ return '<div class="mp-phone"><img src="tutorial/'+img+'" alt="" loading="lazy">' + (ring ? '<span class="mp-ring" style="left:'+ring[0]+'%;top:'+ring[1]+'%;width:'+ring[2]+'%;height:'+ring[3]+'%"></span>' : '') + '</div>'; }
   function bub(c, d, hora){ return '<div class="wa-b" style="animation-delay:'+d+'s">'+c+'<em>'+(hora||'7:42 a. m.')+' ✓✓</em></div>'; }
   function chat(titulo, b){ return '<div class="wa"><div class="wa-h"><i>👥</i>'+titulo+'</div>'+b+'</div>'; }
-  var SVG_PERSONA = '<svg class="wa-ph" viewBox="0 0 200 120"><rect width="200" height="120" fill="#27404c"/><rect x="0" y="86" width="200" height="34" fill="#31515f"/><g><circle cx="100" cy="30" r="14" fill="#f1c9a5"/><path d="M82 52h36l6 40H76z" fill="#7B1E4B"/><rect x="95" y="56" width="10" height="8" rx="1.5" fill="#fff"/><rect x="82" y="92" width="14" height="22" fill="#2b2b2b"/><rect x="104" y="92" width="14" height="22" fill="#2b2b2b"/></g><rect x="14" y="20" width="44" height="64" rx="3" fill="#3d6273"/><rect x="18" y="26" width="36" height="6" fill="#E9CF8F" opacity=".7"/><rect x="146" y="24" width="40" height="60" rx="3" fill="#3d6273"/></svg>';
-  var SVG_LINEAL = '<svg class="wa-ph" viewBox="0 0 200 120"><rect width="200" height="120" fill="#2c3b43"/><g fill="#3b505b"><rect x="8" y="14" width="184" height="3"/><rect x="8" y="50" width="184" height="3"/><rect x="8" y="86" width="184" height="3"/></g><g>'+
-    [0,1,2,3,4,5,6,7,8,9].map(function(i){ var x=14+i*18, col = i%3===0?'#7B1E4B':(i%3===1?'#C9A24A':'#8aa04a'); return '<rect x="'+x+'" y="'+(i%2?58:22)+'" width="10" height="28" rx="3" fill="'+col+'"/><rect x="'+(x+3.5)+'" y="'+(i%2?52:16)+'" width="3" height="8" fill="'+col+'"/>'; }).join('')+
-    [0,1,2,3,4,5,6,7,8,9].map(function(i){ var x=14+i*18; return '<rect x="'+x+'" y="'+(i%2?96:60)+'" width="12" height="7" fill="#fff" opacity=".8"/>'; }).join('')+'</g></svg>';
+  /* ---- escena: pasillo de supermercado con la promotora (presentación personal) ---- */
+  var SVG_PERSONA = '<svg class="wa-ph" viewBox="0 0 200 130">'+
+    '<defs><linearGradient id="gPared" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edf0"/><stop offset="1" stop-color="#cfd8de"/></linearGradient>'+
+    '<linearGradient id="gPiso" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d2c8"/><stop offset="1" stop-color="#b9b0a3"/></linearGradient></defs>'+
+    '<rect width="200" height="130" fill="url(#gPared)"/><rect y="92" width="200" height="38" fill="url(#gPiso)"/>'+
+    '<g stroke="#a89f92" stroke-width=".6" opacity=".6"><line x1="0" y1="106" x2="200" y2="106"/><line x1="0" y1="119" x2="200" y2="119"/><line x1="40" y1="92" x2="10" y2="130"/><line x1="100" y1="92" x2="100" y2="130"/><line x1="160" y1="92" x2="190" y2="130"/></g>'+
+    '<rect x="0" y="10" width="200" height="6" fill="#7B1E4B" opacity=".9"/>'+
+    // góndolas laterales
+    '<g><rect x="4" y="22" width="52" height="70" rx="2" fill="#b7c3ca"/><rect x="144" y="22" width="52" height="70" rx="2" fill="#b7c3ca"/>'+
+    [0,1,2].map(function(r){ return [0,1,2,3,4].map(function(i){ var c=['#c8102e','#1B6E3A','#F2B705','#1F3C88','#7B1E4B'][(i+r)%5]; return '<rect x="'+(8+i*9.6)+'" y="'+(28+r*21)+'" width="7" height="15" rx="1.5" fill="'+c+'"/><rect x="'+(148+i*9.6)+'" y="'+(28+r*21)+'" width="7" height="15" rx="1.5" fill="'+c+'"/>'; }).join(''); }).join('')+'</g>'+
+    // promotora
+    '<ellipse cx="100" cy="123" rx="24" ry="3.2" fill="#000" opacity=".16"/>'+
+    '<path d="M86 112l-2 11h10l1-11z M108 112l1 11h10l-2-11z" fill="#1f1f24"/>'+
+    '<path d="M86 84h28l3 30H83z" fill="#26262c"/>'+
+    '<path d="M82 52c0-5 5-8 10-8h16c5 0 10 3 10 8l3 34H79z" fill="#7B1E4B"/>'+
+    '<path d="M92 44l8 9 8-9z" fill="#fff" opacity=".9"/>'+
+    '<circle cx="107" cy="60" r="4.2" fill="#C9A24A"/><text x="107" y="62" font-size="5" font-weight="800" text-anchor="middle" fill="#4a1530" font-family="Arial">M</text>'+
+    '<path d="M99 46v22" stroke="#fff" stroke-width="1" opacity=".8"/><rect x="96" y="66" width="12" height="15" rx="1.8" fill="#fff" stroke="#c9c9c9" stroke-width=".6"/><rect x="98" y="68" width="8" height="5" fill="#C9A24A"/><rect x="98" y="75" width="8" height="1.6" fill="#999"/><rect x="98" y="78" width="6" height="1.6" fill="#999"/>'+
+    '<path d="M82 54l-9 24 5 2 9-20z M118 54l9 24-5 2-9-20z" fill="#7B1E4B"/><circle cx="75" cy="81" r="3.2" fill="#f1c9a5"/><circle cx="125" cy="81" r="3.2" fill="#f1c9a5"/>'+
+    // botella en la mano
+    '<g transform="translate(131 64) rotate(10)"><path d="M-2.4 0h4.8v9c0 2.2 4 3.4 4 8v22c0 1.2-1 2.2-2.4 2.2h-7.6c-1.4 0-2.4-1-2.4-2.2V17c0-4.6 4-5.8 4-8z" fill="#3a0f1c"/><rect x="-2.6" y="-3" width="5.2" height="5" rx="1" fill="#7B1E4B"/><rect x="-4" y="22" width="8" height="10" rx="1" fill="#FBF5EE"/></g>'+
+    // cabeza
+    '<rect x="96" y="36" width="8" height="9" rx="3" fill="#e9b894"/>'+
+    '<ellipse cx="100" cy="29" rx="11.5" ry="13" fill="#f1c9a5"/>'+
+    '<path d="M88 29c-1-13 8-19 14-18 9 1 13 8 10 20-1-7-5-11-12-11-6 0-10 3-12 9z" fill="#3a2418"/><path d="M111 21c8 2 8 14 3 19l-3-8z" fill="#3a2418"/>'+
+    '<circle cx="95.6" cy="30" r="1.3" fill="#3a2418"/><circle cx="104.4" cy="30" r="1.3" fill="#3a2418"/><path d="M95 36c2.6 2.4 7.4 2.4 10 0" stroke="#b5483f" stroke-width="1.5" fill="none" stroke-linecap="round"/>'+
+    '</svg>';
+
+  /* ---- escena: entrada del punto de venta (foto de ingreso) ---- */
+  var SVG_INGRESO = '<svg class="wa-ph" viewBox="0 0 200 130">'+
+    '<defs><linearGradient id="gCielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd0f0"/><stop offset="1" stop-color="#e3f2fb"/></linearGradient></defs>'+
+    '<rect width="200" height="130" fill="url(#gCielo)"/><rect y="104" width="200" height="26" fill="#9ba3a8"/><rect y="104" width="200" height="3" fill="#7f878c"/>'+
+    '<g stroke="#fff" stroke-width="1.4" stroke-dasharray="7 6" opacity=".7"><line x1="0" y1="121" x2="200" y2="121"/></g>'+
+    '<rect x="14" y="22" width="172" height="82" fill="#f4efe8"/><rect x="14" y="22" width="172" height="20" fill="#7B1E4B"/>'+
+    '<text x="100" y="36" font-size="11" font-weight="800" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" letter-spacing="1.5">SUPERMERCADO</text>'+
+    '<rect x="14" y="42" width="172" height="5" fill="#C9A24A"/>'+
+    '<g fill="#cfe3ee" stroke="#8fb0c0" stroke-width="1"><rect x="22" y="54" width="52" height="42"/><rect x="126" y="54" width="52" height="42"/></g>'+
+    '<g><rect x="80" y="54" width="40" height="50" fill="#bcd9e8" stroke="#6f95a8" stroke-width="1.2"/><line x1="100" y1="54" x2="100" y2="104" stroke="#6f95a8" stroke-width="1.2"/><rect x="92" y="76" width="5" height="9" rx="1" fill="#6f95a8"/><rect x="103" y="76" width="5" height="9" rx="1" fill="#6f95a8"/></g>'+
+    '<g fill="#7B1E4B" opacity=".85"><rect x="26" y="62" width="9" height="20" rx="2"/><rect x="38" y="66" width="9" height="16" rx="2" fill="#C9A24A"/><rect x="130" y="62" width="9" height="20" rx="2"/><rect x="142" y="66" width="9" height="16" rx="2" fill="#C9A24A"/></g>'+
+    '<g stroke="#5b646a" stroke-width="1.5" fill="none"><path d="M150 108h22l-3 10h-17z"/><circle cx="154" cy="121" r="1.6" fill="#5b646a"/><circle cx="168" cy="121" r="1.6" fill="#5b646a"/><path d="M150 108l-4-5"/></g>'+
+    // pin GPS animado
+    '<g transform="translate(100 12)"><circle r="9" fill="#25d366"/><path d="M0 -5c-3 0-5 2-5 5 0 3.5 5 8.5 5 8.5s5-5 5-8.5c0-3-2-5-5-5z" fill="#fff"/><circle cy="0" r="1.8" fill="#25d366"/></g>'+
+    '<text x="100" y="124" font-size="6.5" font-weight="700" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" opacity=".95">Entrada · fachada del punto</text>'+
+    '</svg>';
+
+  /* ---- lineal con las fotos reales de los vinos Meico ---- */
+  function lineal(){
+    var f = ['terra-vega-malbec','terra-vega-cabernet','terra-vega-merlot','terra-vega-carmenere','terra-vega-rosado','terra-vega-sauvignon-blanc',
+             'lambrusco-rosso-dolce','lambrusco-rosato-dolce','lambrusco-bianco-dolce','mucho-mas-negra','mucho-mas-blanca','nuit-doree-rose','nuit-doree-black-ice'];
+    var fila = function(a){ return '<div class="wa-fila">' + a.map(function(x){ return '<span><img src="productos/'+x+'.jpg" alt=""><i></i></span>'; }).join('') + '</div>'; };
+    return '<div class="wa-shelf"><div class="wa-cab">MEICO</div>' + fila(f.slice(0,5)) + fila(f.slice(5,9)) + fila(f.slice(9,13)) + '<div class="wa-marco"></div></div>';
+  }
 
   S = [
     { n:'Empieza aquí', t:'Merchandising perfecto', s:'Así es una visita ideal en cada punto. Son 6 pasos que no se negocian.', v:function(){
@@ -3444,10 +3492,13 @@ window.addEventListener('load', function(){ setTimeout(guiaBienvenida, 1100); })
     { n:'WhatsApp · 1', t:'Foto de presentación personal', s:'Tu primer mensaje al grupo de tu supervisor, apenas llegues al punto:', v:function(){
         return chat('Grupo del supervisor', bub(SVG_PERSONA + '📸 Presentación personal<br><b>Tu nombre · PDV · Ciudad</b>', .3)) +
           lis(['Foto de cuerpo completo, de pie y de frente','Uniforme completo y carnet visible','Que se vea el punto de venta detrás de ti','Escribe en el mismo mensaje: nombre, punto y ciudad'], 1.1); } },
-    { n:'WhatsApp · 2', t:'Foto dentro del lineal', s:'Antes de mover nada, muestra cómo encontraste la góndola:', v:function(){
-        return chat('Grupo del supervisor', bub(SVG_LINEAL + '📸 Lineal de vinos · <b>como lo encontré</b>', .3)) +
+    { n:'WhatsApp · 2', t:'Foto de ingreso al punto', s:'Es la misma foto que subes en el módulo Ingreso. Mándala también al grupo:', v:function(){
+        return chat('Grupo del supervisor', bub(SVG_INGRESO + '📸 Ingreso · <b>Tu PDV</b> · 7:42 a. m.', .3) + bub('📍 Ubicación enviada', 1.0, '7:42 a. m.')) +
+          lis(['Toma la entrada o fachada del punto, de frente','Que se lea el nombre de la tienda','Sin personas de cerca ni contraluz fuerte','Activa el GPS: queda la hora y el lugar de tu llegada'], 1.5); } },
+    { n:'WhatsApp · 3', t:'Foto dentro del lineal', s:'Antes de mover nada, muestra cómo encontraste la góndola:', v:function(){
+        return chat('Grupo del supervisor', bub(lineal() + '📸 Lineal de vinos · <b>como lo encontré</b>', .3)) +
           lis(['Párate de frente a la góndola de vinos Meico','Que se vean todas las caras y los precios','Sin dedos, sombras ni carros tapando','Si hay exhibición adicional, otra foto de esa exhibición'], 1.1); } },
-    { n:'WhatsApp · 3', t:'Link de inicio y captura', s:'Abre el link de la herramienta y manda una captura de la pantalla de inicio:', v:function(){
+    { n:'WhatsApp · 4', t:'Link de inicio y captura', s:'Abre el link de la herramienta y manda una captura de la pantalla de inicio:', v:function(){
         return '<div class="mp-dos">' + phone('inicio.jpg', [6,49.5,88,15.5]) + '<div>' + chat('Grupo del supervisor', bub('🔗 <a>'+linkApp+'</a>', .3)) +
           lis(['Ábrelo en Chrome (Android) o Safari (iPhone)','Escribe tu nombre completo y documento','Elige ciudad y punto de venta','Toca «Comenzar» y acepta la ubicación','Captura la pantalla y envíala al grupo'], 1.0) + '</div></div>'; } },
     { n:'En el punto · 4', t:'Ejecución: surtido y precios', s:'Mira la góndola. Todo exhibido y con precio = «Todo en orden».', v:function(){
@@ -3461,7 +3512,7 @@ window.addEventListener('load', function(){ setTimeout(guiaBienvenida, 1100); })
         return '<div class="mp-dos">' + phone('cierre.jpg', [8,66.5,42,7.5]) + '<div>' + chat('Grupo del supervisor', bub('<pre>'+txt+'</pre>', .3)) +
           lis(['Toma la foto de salida','Toca «Finalizar gestión»','Toca el botón verde «WhatsApp» y elige el grupo','Sin señal: toca «Copiar» y pégalo cuando tengas red'], 1.0) + '</div></div>'; } },
     { n:'Antes de irte', t:'Checklist final', s:'Si cumples esto, tu visita es perfecta:', v:function(){
-        var a = ['Foto de presentación enviada','Foto del lineal enviada','Link y captura de inicio enviados','Ejecución guardada con foto de éxito','Ventas registradas','Planilla de cierre enviada'];
+        var a = ['Foto de presentación enviada','Foto de ingreso enviada','Foto del lineal enviada','Link y captura de inicio enviados','Ejecución guardada con foto de éxito','Ventas registradas','Planilla de cierre enviada'];
         return '<ul class="mp-check">' + a.map(function(x,i){ return '<li style="animation-delay:'+(.2+i*.25)+'s"><i style="animation-delay:'+(.3+i*.25)+'s">✓</i>'+x+'</li>'; }).join('') + '</ul>' +
           '<div class="mp-no"><b>Lo que NO debe pasar:</b> producto sin marcación de precio, pérdida de espacios adicionales e inventario en bodega sin surtir.</div>' +
           '<div class="mp-nota">Guía basada en el Plan RTM/Eficacia. Si tu supervisor pide algún ajuste, síguelo.</div>'; } }
@@ -3489,6 +3540,50 @@ window.addEventListener('load', function(){ setTimeout(guiaBienvenida, 1100); })
   body.addEventListener('touchend', function(e){ if(x0===null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if(Math.abs(dx) > 70){ if(dx < 0) sig(); else ant(); } }, {passive:true});
   document.addEventListener('keydown', function(e){ if(!ov.classList.contains('on')) return; if(e.key==='Escape') cerrar(); if(e.key==='ArrowRight') sig(); if(e.key==='ArrowLeft') ant(); });
   window.abrirMerchandising = abrir;
+})();
+</script>
+
+<style>
+  .wa-shelf{position:relative;background:linear-gradient(#e8edf0,#d5dde2);border-radius:8px;padding:5px 6px 4px;margin-bottom:5px;overflow:hidden}
+  .wa-cab{background:#7B1E4B;color:#fff;font:800 9px/1 inherit;letter-spacing:2px;text-align:center;padding:4px;border-radius:3px;margin-bottom:3px}
+  .wa-fila{display:flex;justify-content:center;align-items:flex-end;gap:2px;border-bottom:3px solid #9aa7ae;padding-top:2px;background:linear-gradient(transparent 70%,rgba(0,0,0,.05))}
+  .wa-fila span{position:relative;flex:1;max-width:19%;text-align:center}
+  .wa-fila img{display:block;width:100%;height:46px;object-fit:contain;mix-blend-mode:multiply}
+  .wa-fila i{display:block;height:4px;margin:0 2px -1px;background:#fff;border:.5px solid #c9c9c9}
+  .wa-marco{position:absolute;inset:3px;border:2px dashed #25d366;border-radius:7px;pointer-events:none;animation:mpRing 1.7s ease-in-out infinite}
+</style>
+
+<style>
+  /* Botones flotantes (Merchandising, ARIA, ?) en una sola columna: nunca se montan ni se corren */
+  .fab-stack{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:9000;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
+  .fab-stack>*{pointer-events:auto;position:relative !important;right:auto !important;bottom:auto !important;left:auto !important;top:auto !important;margin:0 !important;flex-shrink:0}
+  body.fab-off .fab-stack{display:none}
+  body.en-portada .fab-stack{top:calc(env(safe-area-inset-top,0px) + 62px);bottom:auto;flex-direction:row;gap:8px}
+  body.en-portada .fab-stack .merch-btn,body.en-portada .fab-stack .aria-btn{width:42px;height:42px}
+  body.en-portada .fab-stack .merch-btn svg{width:22px;height:22px}
+  body.en-portada .fab-stack .tut-btn{width:36px;height:36px;font-size:16px}
+  body.en-portada .fab-stack .merch-btn small{display:none}
+  @media (max-height:640px){ .fab-stack{bottom:80px;gap:7px} .fab-stack .merch-btn,.fab-stack .aria-btn{width:46px;height:46px} .fab-stack .tut-btn{width:40px;height:40px;font-size:18px} }
+  @media (max-width:340px){ .mp-dos{flex-direction:column;align-items:center} .mp-dos .mp-phone{width:min(190px,60vw)} .mp-sl h2{font-size:22px} }
+  html,body{max-width:100%;overflow-x:hidden}
+  .mp-ov,.gb-bd{max-width:100vw}
+  .mp-body img,.mp-body svg{max-width:100%}
+</style>
+<script>
+(function(){
+  var st = document.createElement('div'); st.className = 'fab-stack'; document.body.appendChild(st);
+  function acomodar(){
+    ['merchBtn','ariaBtn'].forEach(function(id){ var e = document.getElementById(id); if(e && e.parentNode !== st) st.appendChild(e); });
+    var t = document.querySelector('.tut-btn'); if(t && t.parentNode !== st) st.appendChild(t);
+  }
+  acomodar();
+  var n = 0, iv = setInterval(function(){ acomodar(); if(++n > 40) clearInterval(iv); }, 250);
+  setInterval(function(){
+    var q = function(sel){ return document.querySelector(sel); };
+    var off = !!(q('#mpOv.on') || q('#ariaPanel.open') || q('.tut-layer') || q('#modgrid.open') || q('#combosheet.open') || q('#estadoSheet.open') || q('#gbBd.on') || q('#zoomVino.open') || q('.success-modal.show,#successModal.show'));
+    document.body.classList.toggle('fab-off', off);
+    var por = document.getElementById('portada'); document.body.classList.toggle('en-portada', !!(por && por.getBoundingClientRect().height > 50 && getComputedStyle(por).display !== 'none'));
+  }, 300);
 })();
 </script>
 </body>
