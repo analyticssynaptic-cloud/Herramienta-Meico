@@ -2592,7 +2592,7 @@ function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
   .tut-btn:active{transform:scale(.92);opacity:1}
   .tut-btn.pulse{animation:tutPulse 2.2s infinite}
   @keyframes tutPulse{0%{box-shadow:0 0 0 0 rgba(123,30,75,.6)}70%{box-shadow:0 0 0 14px rgba(123,30,75,0)}100%{box-shadow:0 0 0 0 rgba(123,30,75,0)}}
-  .tut-layer{position:fixed;inset:0;z-index:100000;touch-action:none;background:transparent}
+  .tut-layer{position:fixed;inset:0;z-index:100000;pointer-events:none;background:transparent}
   .tut-pane{position:fixed;z-index:100000;background:rgba(45,45,45,.66);-webkit-backdrop-filter:grayscale(1) blur(1.5px);backdrop-filter:grayscale(1) blur(1.5px);touch-action:none}
   .tut-ring{position:fixed;z-index:100001;border-radius:14px;border:2.5px solid #fff;box-shadow:0 0 0 3px rgba(123,30,75,.92),0 0 18px 4px rgba(123,30,75,.5);pointer-events:none;transition:left .22s ease,top .22s ease,width .22s ease,height .22s ease}
   .tut-tip{position:fixed;z-index:100002;left:12px;right:12px;max-width:390px;margin:0 auto;background:#fff;color:#26151B;border-radius:18px;padding:14px 16px 12px;box-shadow:0 14px 44px rgba(0,0,0,.45);font-size:13.5px;line-height:1.45}
@@ -2781,7 +2781,8 @@ function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
     window.removeEventListener('resize', reposicionar); window.removeEventListener('scroll', reposicionar, true);
     document.removeEventListener('keydown', teclas);
   }
-  function teclas(e){ if (e.key === 'Escape') cerrar(); else if (e.key === 'ArrowRight') siguiente(); else if (e.key === 'ArrowLeft') anterior(); }
+  function teclas(e){ var ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; /* escribiendo: las flechas no cambian de paso */
+    if (e.key === 'Escape') cerrar(); else if (e.key === 'ArrowRight') siguiente(); else if (e.key === 'ArrowLeft') anterior(); }
 
   function traerAVista(el){
     if (enContextoFijo(el)) return;
