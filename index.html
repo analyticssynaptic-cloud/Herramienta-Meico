@@ -2422,12 +2422,12 @@ async function guardarModulo(id, finalizar){
     aplicarRespuestaEnviada(payload, data, false);
     renderNav(); persistir();
     if(finalizar){ mostrarExito(data); }
-    else { toast((MODS.find(m=>m.id===id)||{}).label+' guardado'); }
+    else { toast((MODS.find(m=>m.id===id)||{}).label+' guardado'); guiaSiguiente(id); }
   } else if(r.encolado){
     if(eraNuevo&&registroId) mostrarCodigoSesion();
     renderNav(); persistir();
     if(finalizar){ mostrarExito({registroId:registroId, pendiente:true}); }
-    else { toast('Sin buena señal: '+((MODS.find(m=>m.id===id)||{}).label||'módulo')+' guardado en el celular. Se enviará solo al volver la señal.', true, 4500); }
+    else { toast('Sin buena señal: '+((MODS.find(m=>m.id===id)||{}).label||'módulo')+' guardado en el celular. Se enviará solo al volver la señal.', true, 4500); guiaSiguiente(id); }
   } else if(r.validacion){
     saved[id]=false; persistir(); alert('Error: '+(r.error||'desconocido'));
   } else {
@@ -3395,6 +3395,21 @@ function guiaBienvenida(){
   var bd = document.getElementById('gbBd'); bd.classList.add('on');
   document.getElementById('gbSi').onclick = function(){ guiaGuardar({on:true, vistos:{}}); bd.classList.remove('on'); setTimeout(function(){ if(window.abrirTutorial) window.abrirTutorial(); }, 350); };
   document.getElementById('gbNo').onclick = function(){ guiaGuardar({on:false}); bd.classList.remove('on'); };
+}
+/* En modo guiado, al guardar un módulo te lleva solo al siguiente (y su tutorial se abre), hasta cerrar la visita */
+function guiaSiguiente(id){
+  var st = guiaEstado(); if(!st || !st.on) return;
+  var orden = MODS.map(function(m){ return m.id; }), i = orden.indexOf(id), sig = '';
+  for(var j = i+1; j < orden.length; j++){ if(!saved[orden[j]]){ sig = orden[j]; break; } }
+  if(!sig) return;
+  var intentos = 0;
+  (function esperar(){
+    var abierto = ['codigoSesionModal','successModal','recuperarModal','personaModal'].some(function(k){ var e = document.getElementById(k); return e && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().height > 0 && /show|open|on|active/.test(e.className); });
+    if(abierto && intentos++ < 30){ setTimeout(esperar, 500); return; }
+    var lbl = (MODS.find(function(m){ return m.id === sig; })||{}).label || sig;
+    try{ toast('¡Bien hecho! Sigue: ' + lbl); }catch(e){}
+    setTimeout(function(){ try{ goTo(sig); }catch(e){} }, 1400);
+  })();
 }
 function guiaModulo(id){
   var st = guiaEstado(); if(!st || !st.on) return;
