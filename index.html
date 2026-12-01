@@ -1001,14 +1001,18 @@ function generarRegistroId(){
    2) se intenta enviar; con red mala queda en cola y se envía sola después;
    3) si tarda, aparece «Seguir trabajando»: el envío continúa por detrás y la pantalla se libera. */
 let _saltarEspera = null;
-function enviarGestionResiliente(payload, finalizar){
+function enviarGestionResiliente(payload, finalizar, fondo){
   payload.clientTs = Date.now();
   let avisarUI; const paraUI = new Promise(function(r){ avisarUI = r; });
   let avisado = false; const responder = function(x){ if (!avisado) { avisado = true; avisarUI(x); } };
   enSerie(async function(){
     const previo = await outboxGet(payload.registroId);
     const guardadoLocal = await outboxPut({ registroId: payload.registroId, payload: payload, finalizar: !!finalizar, creado: Date.now(), rechazos: 0 });
+    /* segundo plano: ya está a salvo en el celular, se libera la pantalla y el envío sigue por detrás */
+    if (fondo && guardadoLocal) responder({ ok: false, fondo: true });
     if (redInestable()) { responder(guardadoLocal ? { ok: false, encolado: true } : { ok: false, sinAlmacenamiento: true }); return; }
+    window._enVuelo = (window._enVuelo || 0) + 1; actualizarPill();
+    try {
     const envio = (async function(){
       const t0 = Date.now();
       let r = await intentarEnvio(payload, 45000);
@@ -1017,7 +1021,7 @@ function enviarGestionResiliente(payload, finalizar){
       return r;
     })();
     let tSaltar = null;
-    if (guardadoLocal) tSaltar = setTimeout(mostrarSaltarEspera, 6000);
+    if (guardadoLocal && !avisado) tSaltar = setTimeout(mostrarSaltarEspera, 6000);
     const saltado = new Promise(function(res){ _saltarEspera = function(){ res({ saltado: true }); }; });
     const r = await Promise.race([envio, saltado]);
     clearTimeout(tSaltar); _saltarEspera = null;
@@ -1026,15 +1030,22 @@ function enviarGestionResiliente(payload, finalizar){
     if (rr.ok) {
       const actual = await outboxGet(payload.registroId);
       if (actual && actual.payload && actual.payload.clientTs === payload.clientTs) await outboxDel(payload.registroId);
-      if (avisado) aplicarRespuestaEnviada(payload, rr.data, true); else responder(rr);
+      if (avisado) aplicarRespuestaEnviada(payload, rr.data, fondo ? 'fondo' : true); else responder(rr);
     } else if (rr.validacion) {
       if (previo) await outboxPutRaw(previo); else await outboxDel(payload.registroId);
-      responder(rr);
+      if (avisado) rechazoEnFondo(payload, rr.error); else responder(rr);
     } else {
       responder(guardadoLocal ? { ok: false, encolado: true } : { ok: false, sinAlmacenamiento: true });
     }
+    } finally { window._enVuelo = Math.max(0, (window._enVuelo || 1) - 1); actualizarPill(); }
   });
   return paraUI;
+}
+function rechazoEnFondo(payload, error){
+  const mod = payload && payload.modulo;
+  if (payload && payload.registroId === registroId && mod) { saved[mod] = false; try { renderNav(); persistir(); } catch (e) {} }
+  const lbl = ((typeof MODS !== 'undefined' && MODS.find(function(m){ return m.id === mod; })) || {}).label || 'la gestión';
+  alert('No se pudo enviar ' + lbl + ': ' + (error || 'error') + '\n\nRevisa ese módulo y guárdalo de nuevo.');
 }
 function mostrarSaltarEspera(){
   const ov = document.getElementById('loadingOverlay'); if (!ov || !ov.classList.contains('show')) return;
@@ -1148,7 +1159,8 @@ function aplicarRespuestaEnviada(payload, data, desdeCola){
   if (desdeCola) {
     const info = document.getElementById('successInfo');
     if (info && info.textContent.indexOf(data.registroId) !== -1) info.textContent = 'Registro: ' + data.registroId + ' ✓ enviado';
-    toast('Gestión pendiente enviada ✓');
+    if (desdeCola === 'fondo') { const m = ((typeof MODS !== 'undefined' && MODS.find(function(x){ return x.id === (payload && payload.modulo); })) || {}).label; toast('✓ ' + (m ? m + ' enviado' : 'Enviado')); }
+    else toast('Gestión pendiente enviada ✓');
   }
 }
 
@@ -1165,7 +1177,8 @@ async function actualizarPill(){
   let items = []; try { items = await outboxAll(); } catch (e) {}
   const vivos = items.filter(function(x){ return !x.muerto; }).length;
   const muertos = items.length - vivos;
-  if (vivos > 0) { _pillEl.style.display = 'block'; _pillEl.style.background = '#d97706'; _pillEl.textContent = '⏳ ' + vivos + ' pendiente' + (vivos > 1 ? 's' : '') + ' por enviar'; }
+  if (vivos > 0 && window._enVuelo > 0) { _pillEl.style.display = 'block'; _pillEl.style.background = '#2563eb'; _pillEl.textContent = '⬆️ Enviando…'; }
+  else if (vivos > 0) { _pillEl.style.display = 'block'; _pillEl.style.background = '#d97706'; _pillEl.textContent = '⏳ ' + vivos + ' pendiente' + (vivos > 1 ? 's' : '') + ' por enviar'; }
   else if (muertos > 0) { _pillEl.style.display = 'block'; _pillEl.style.background = '#dc2626'; _pillEl.textContent = '⚠️ ' + muertos + ' envío(s) con error · avisa a tu supervisor'; }
   else _pillEl.style.display = 'none';
 }
@@ -2472,14 +2485,19 @@ async function guardarModulo(id, finalizar){
   { const kHi='meico_hi_'+registroId; let hi=0; try{ hi=+localStorage.getItem(kHi)||0; if(!hi){ hi=Date.now(); localStorage.setItem(kHi,String(hi)); } }catch(e){ hi=hi||Date.now(); }
     gestion.horaIngresoCliente=hi; if(finalizar||id==='salida') gestion.horaSalidaCliente=Date.now(); }
   const tituloModulo=finalizar?'Finalizando gestión...':'Guardando '+(MODS.find(m=>m.id===id)||{}).label+'...';
-  mostrarLoading(tituloModulo);
+  const tEspera=setTimeout(()=>mostrarLoading(tituloModulo), 700); /* solo aparece si el celular tarda en guardar localmente */
   // Envío resiliente: con señal buena se guarda de inmediato. Con señal mala/intermitente (sin red, 2G,
   // timeouts o respuestas que no son JSON) la gestión queda en la cola del celular y se envía sola cuando
   // mejora la red. Un error de VALIDACIÓN del backend (p. ej. falta la foto) no se encola: se avisa.
   const payload={registroId:registroId,gestion:gestion,modulo:id};
-  const r=await enviarGestionResiliente(payload, finalizar);
-  ocultarLoading();
-  if(r.ok){
+  const r=await enviarGestionResiliente(payload, finalizar, true);
+  clearTimeout(tEspera); ocultarLoading();
+  if(r.fondo){
+    if(eraNuevo&&registroId) mostrarCodigoSesion();
+    renderNav(); persistir(); persistirFotos();
+    if(finalizar){ mostrarExito({registroId:registroId, enviando:true}); }
+    else { toast((MODS.find(m=>m.id===id)||{}).label+' guardado ✓'); guiaSiguiente(id); }
+  } else if(r.ok){
     const data=r.data;
     registroId=data.registroId||registroId;
     if(eraNuevo&&registroId) mostrarCodigoSesion();
@@ -2502,7 +2520,7 @@ async function guardarModulo(id, finalizar){
 function toast(msg, warn, ms){ const t=document.getElementById('toast'); document.getElementById('toastMsg').textContent=msg; t.querySelector('.icon use').setAttribute('href', warn?'#i-alert':'#i-check'); t.classList.toggle('warn', !!warn); t.classList.add('show'); clearTimeout(window._tt); window._tt=setTimeout(()=>t.classList.remove('show'),ms||2200); }
 function mostrarLoading(m){ document.getElementById('loadingMsg').textContent=m; document.getElementById('loadingOverlay').classList.add('show'); }
 function ocultarLoading(){ document.getElementById('loadingOverlay').classList.remove('show'); const b=document.getElementById('btnSaltarEspera'); if(b) b.style.display='none'; }
-function mostrarExito(d){ document.getElementById('successInfo').textContent='Registro: '+d.registroId+(d.pendiente?' — PENDIENTE DE ENVÍO: quedó guardado en el celular y se enviará solo cuando haya buena señal. No borres los datos del navegador.':''); document.getElementById('successModal').classList.add('show'); }
+function mostrarExito(d){ document.getElementById('successInfo').textContent='Registro: '+d.registroId+(d.enviando?' — guardado en el celular, enviándose…':'')+(d.pendiente?' — PENDIENTE DE ENVÍO: quedó guardado en el celular y se enviará solo cuando haya buena señal. No borres los datos del navegador.':''); document.getElementById('successModal').classList.add('show'); }
 
 // ===== SALIDA DEL PDV (resumen) =====
 function renderResumen(){
