@@ -949,7 +949,7 @@ function aplicarAjustesPlataforma(){
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   // iOS (Safari) y Android descartan las pestañas en segundo plano: se guarda todo al ocultar/cerrar.
   const guardarYa = function(){
-    if (!window._comenzando && !registroId) return; /* sin sesión iniciada no se persiste nada */
+    if (window._cerrandoSesion || (!window._comenzando && !registroId)) return; /* sin sesión (o cerrándola) no se persiste nada */
     try { persistir(); persistirFotos(); } catch (e) {}
   };
   document.addEventListener('visibilitychange', function(){
@@ -1252,9 +1252,8 @@ async function cierreAutomaticoNocturno(){
   if (cerrandoNocturno) return; cerrandoNocturno = true;
   /* Antes de cerrar se intenta enviar lo pendiente. Lo que no salga queda en la cola del celular y se envía luego. */
   try { await Promise.race([vaciarOutbox(true), esperar(15000)]); } catch (e) {}
-  limpiarSesionLocal();
   try { localStorage.setItem(LS_LOGOUT_MSG, String(Date.now())); } catch (e) {}
-  location.reload();
+  salirAlInicio();
 }
 function mostrarMensajeCierreNocturno(){
   let t = null; try { t = localStorage.getItem(LS_LOGOUT_MSG); localStorage.removeItem(LS_LOGOUT_MSG); } catch (e) {}
@@ -1503,7 +1502,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('fileExito3').addEventListener('change', e => leerFotoSimple(e, 'exito3'));
   document.querySelectorAll('input[name="pacHay"]').forEach(r => r.addEventListener('change', onPacChange));
 
-  let pt; const persistDeb = () => { clearTimeout(pt); pt=setTimeout(persistir, 600); };
+  const persistDeb = () => { clearTimeout(window._persistT); window._persistT=setTimeout(persistir, 600); };
   document.addEventListener('input', persistDeb);
   document.addEventListener('change', persistDeb);
 
@@ -2373,7 +2372,7 @@ function cerrarPersona(){ document.getElementById('personaModal').classList.remo
 
 // ===== PERSISTENCIA DE SESIÓN =====
 function persistir(){
-  if(restaurando) return;
+  if(restaurando || window._cerrandoSesion) return;
   try{
     const campos=recolectarGestion(); campos.fotoIngreso=''; campos.fotoSalida=''; campos.fotoPremios=''; campos.fotoExito=''; campos.fotoExito2=''; campos.fotoExito3='';
     if(Array.isArray(campos.competenciaEvidencias)) campos.competenciaEvidencias=campos.competenciaEvidencias.map(ev=>Object.assign({},ev,{foto:''}));
@@ -2386,6 +2385,7 @@ function persistir(){
 }
 function avisoMemoriaLlena(){ if(window._avisoMem) return; window._avisoMem=true; try{ toast('La memoria del navegador está llena: libera espacio en el celular para no perder tu sesión.', true, 6000); }catch(e){} }
 function persistirFotos(){
+  if(window._cerrandoSesion) return;
   try{
     const competenciaFotos={}; competenciaList.forEach(ev=>{ if(ev.foto) competenciaFotos[ev.id]=ev.foto; });
     localStorage.setItem(LS_FOTOS, JSON.stringify({ fotoIngreso, fotoSalida, fotoPremios, fotoExito, fotoExito2, fotoExito3, competenciaFotos }));
@@ -2734,15 +2734,34 @@ function copiarGestion(){
   else fallbackCopy(t);
 }
 function fallbackCopy(t){ const ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.focus(); ta.select(); try{ document.execCommand('copy'); toast('Copiado al portapapeles'); }catch(e){ prompt('Copia manual:', t); } document.body.removeChild(ta); }
-function nuevaGestion(){ limpiarSesionLocal(); location.reload(); }
+/* Cierra la sesión de verdad: bloquea el guardado automático (antes, al recargar, el evento «pagehide»
+   volvía a escribir la sesión y la app abría otra vez adentro) y vuelve a la pantalla de inicio limpia. */
+function salirAlInicio(){
+  window._cerrandoSesion = true;
+  try { clearTimeout(window._persistT); } catch (e) {}
+  limpiarSesionLocal();
+  try { registroId = ''; window._comenzando = false; } catch (e) {}
+  try { location.replace(location.pathname + '?inicio=' + Date.now()); } catch (e) { location.reload(); }
+}
+/* Confirmación propia: el confirm() del sistema no aparece en algunos navegadores internos (WhatsApp, Facebook). */
+function confirmarApp(titulo, texto, siTxt, alSi){
+  const v = document.getElementById('confSalida'); if (v) v.remove();
+  const d = document.createElement('div'); d.id = 'confSalida';
+  d.style.cssText = 'position:fixed;inset:0;z-index:200000;background:rgba(30,10,18,.55);display:flex;align-items:center;justify-content:center;padding:18px';
+  d.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:380px;width:100%;padding:20px 18px 16px;box-shadow:0 18px 50px rgba(0,0,0,.4);font-size:14px;line-height:1.45;color:#26151B">' +
+    '<div style="font-weight:800;font-size:16.5px;margin-bottom:8px">' + escHtml(titulo) + '</div><div style="white-space:pre-line;margin-bottom:16px">' + escHtml(texto) + '</div>' +
+    '<div style="display:flex;gap:10px"><button type="button" data-r="no" class="btn btn-outline" style="flex:1;min-height:46px">Cancelar</button>' +
+    '<button type="button" data-r="si" class="btn btn-primary" style="flex:1;min-height:46px;background:var(--error);border-color:var(--error)">' + escHtml(siTxt) + '</button></div></div>';
+  d.addEventListener('click', function(e){ const b = e.target.closest('[data-r]'); if (b) { d.remove(); if (b.getAttribute('data-r') === 'si') alSi(); } else if (e.target === d) d.remove(); });
+  document.body.appendChild(d);
+}
+function nuevaGestion(){ salirAlInicio(); }
 function cerrarSesion(){
   const aviso = registroId
     ? '¿Cerrar tu sesión en este dispositivo?\n\nTu código de sesión es ' + registroId + '. Con ese código puedes recuperar la gestión desde "¿Ya tienes una gestión en curso?" en la pantalla de inicio.'
     : '¿Cerrar tu sesión en este dispositivo?\n\nAún no has guardado el Ingreso, así que lo que llevas escrito se perderá.';
   const pendientes=(_pillEl&&_pillEl.style.display!=='none'&&/pendiente/.test(_pillEl.textContent))?'\n\n⚠️ Tienes gestiones pendientes de envío (sin señal). Seguirán guardadas en este celular y se enviarán cuando haya buena señal; no borres los datos del navegador.':'';
-  if (!confirm(aviso+pendientes)) return;
-  limpiarSesionLocal();
-  location.reload();
+  confirmarApp('¿Salir y volver al inicio?', aviso.replace(/^¿Cerrar tu sesión en este dispositivo\?\n\n/, '') + pendientes, 'Sí, salir', salirAlInicio);
 }
 
 // ===== UTILIDADES =====

@@ -2,7 +2,7 @@
    - Páginas (index): primero la red (para recibir actualizaciones), si no hay, la copia guardada.
    - Imágenes, tutorial y fuentes: primero la copia guardada (rápido y sin datos).
    - Los envíos a Google (Apps Script) NO pasan por aquí. */
-const VERSION = 'meico-v5';
+const VERSION = 'meico-v6';
 const BASICOS = ['./', './index.html', './aria.png', './sw.js'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(VERSION).then(function(c){ return c.addAll(BASICOS); }).then(function(){ return self.skipWaiting(); }));
