@@ -120,6 +120,21 @@
   .upload-t{font-size:13.5px;font-weight:600}.upload-h{font-size:12px;color:var(--muted);margin-top:2px}
   .preview-img{max-width:100%;max-height:220px;border-radius:var(--r-md);display:block;margin:0 auto}
   .preview-act{display:flex;gap:8px;margin-top:11px;justify-content:center}
+  .exito-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .exito-grid .upload{padding:12px 4px;min-height:118px;display:flex;flex-direction:column;justify-content:center}
+  .exito-grid .upload.has{padding:6px}
+  .exito-grid .upload-ic{width:34px;height:34px;margin-bottom:6px}.exito-grid .upload-t{font-size:12.5px}.exito-grid .upload-h{font-size:11px}
+  .exito-grid .preview-img{max-height:110px;width:100%;object-fit:cover}
+  .exito-grid .preview-act{flex-direction:column;gap:5px;margin-top:6px}.exito-grid .preview-act .btn{padding:6px 4px;font-size:11.5px;min-height:34px}
+  .exito-cont{font-size:12.5px;font-weight:700;margin:8px 0 0;color:var(--muted)}.exito-cont.ok{color:var(--success)}
+  details.exe-cat{border:0;margin:0 0 10px}
+  .exe-cat>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:11px 13px;cursor:pointer;font-weight:800;font-size:14.5px;min-height:48px;background:var(--brand);color:#fff;border-radius:var(--r-md)}
+  .exe-cat>summary::-webkit-details-marker{display:none}
+  .exe-cat>summary::after{content:'\25BE';margin-left:4px;transition:transform .2s}
+  .exe-cat[open]>summary::after{transform:rotate(180deg)}
+  .exe-cat>summary .exe-mc{background:rgba(255,255,255,.22);color:#fff}
+  .exe-cat>summary .exe-okm{color:#fff}
+  .exe-cat-in{padding:8px 0 0 8px}
   .upload-mini{padding:14px 10px}.upload-mini .upload-ic{width:34px;height:34px;margin-bottom:6px}.upload-mini .preview-img{max-height:140px}
 
   /* SUMMARY */
@@ -616,13 +631,26 @@
       </div>
 
       <div class="exe-bloque" id="bloqueExito">
-        <div class="exe-h"><span class="exe-n">4</span>Foto de éxito</div>
-        <p class="exe-p">Una foto de tu góndola o exhibición bien ejecutada.</p>
+        <div class="exe-h"><span class="exe-n">4</span>Fotos de éxito (3)</div>
+        <p class="exe-p">Toma <b>exactamente 3 fotos</b> de tu góndola y exhibiciones bien ejecutadas. Son obligatorias para guardar.</p>
+        <div class="exito-grid" id="gridExito">
         <div class="upload" id="uploadExito">
           <input type="file" id="fileExito" accept="image/*" capture="environment">
-          <div id="defExito"><div class="upload-ic"><svg class="icon icon-lg"><use href="#i-camera"/></svg></div><div class="upload-t">Toma la foto de éxito</div><div class="upload-h">Obligatoria para guardar</div></div>
-          <div id="prevExito" style="display:none"><img id="imgExito" class="preview-img"><div class="preview-act"><button type="button" class="btn btn-outline btn-sm" onclick="event.stopPropagation();document.getElementById('fileExito').click()"><svg class="icon icon-sm"><use href="#i-upload"/></svg>Cambiar</button><button type="button" class="btn btn-danger btn-sm" onclick="event.stopPropagation();quitarFoto('exito')"><svg class="icon icon-sm"><use href="#i-trash"/></svg>Quitar</button></div></div>
+          <div id="defExito"><div class="upload-ic"><svg class="icon icon-lg"><use href="#i-camera"/></svg></div><div class="upload-t">Foto 1</div><div class="upload-h">Toca para tomarla</div></div>
+          <div id="prevExito" style="display:none"><img id="imgExito" class="preview-img"><div class="preview-act"><button type="button" class="btn btn-outline btn-sm" onclick="event.stopPropagation();document.getElementById('fileExito').click()">Cambiar</button><button type="button" class="btn btn-danger btn-sm" onclick="event.stopPropagation();quitarFoto('exito')">Quitar</button></div></div>
         </div>
+        <div class="upload" id="uploadExito2">
+          <input type="file" id="fileExito2" accept="image/*" capture="environment">
+          <div id="defExito2"><div class="upload-ic"><svg class="icon icon-lg"><use href="#i-camera"/></svg></div><div class="upload-t">Foto 2</div><div class="upload-h">Toca para tomarla</div></div>
+          <div id="prevExito2" style="display:none"><img id="imgExito2" class="preview-img"><div class="preview-act"><button type="button" class="btn btn-outline btn-sm" onclick="event.stopPropagation();document.getElementById('fileExito2').click()">Cambiar</button><button type="button" class="btn btn-danger btn-sm" onclick="event.stopPropagation();quitarFoto('exito2')">Quitar</button></div></div>
+        </div>
+        <div class="upload" id="uploadExito3">
+          <input type="file" id="fileExito3" accept="image/*" capture="environment">
+          <div id="defExito3"><div class="upload-ic"><svg class="icon icon-lg"><use href="#i-camera"/></svg></div><div class="upload-t">Foto 3</div><div class="upload-h">Toca para tomarla</div></div>
+          <div id="prevExito3" style="display:none"><img id="imgExito3" class="preview-img"><div class="preview-act"><button type="button" class="btn btn-outline btn-sm" onclick="event.stopPropagation();document.getElementById('fileExito3').click()">Cambiar</button><button type="button" class="btn btn-danger btn-sm" onclick="event.stopPropagation();quitarFoto('exito3')">Quitar</button></div></div>
+        </div>
+        </div>
+        <div class="exito-cont" id="exitoCont">0 de 3 fotos tomadas</div>
         <div class="field" style="margin:14px 0 0"><label class="label" for="ejecucionObservaciones">Observaciones <span style="font-weight:400;color:var(--muted)">(opcional)</span></label><textarea id="ejecucionObservaciones" class="textarea" placeholder="Algo que el supervisor deba saber de este punto"></textarea></div>
       </div>
 
@@ -1155,6 +1183,8 @@ function aplicarRespuestaEnviada(payload, data, desdeCola){
     if (data.fotoSalidaURL && (fotoSalida === g.fotoSalida || !fotoSalida)) { fotoSalidaURL = data.fotoSalidaURL; fotoSalida = ''; }
     if (data.fotoPremiosURL && (fotoPremios === g.fotoPremios || !fotoPremios)) { fotoPremiosURL = data.fotoPremiosURL; fotoPremios = ''; }
     if (data.fotoExitoURL && (fotoExito === g.fotoExito || !fotoExito)) { fotoExitoURL = data.fotoExitoURL; fotoExito = ''; }
+    if (data.fotoExito2URL && (fotoExito2 === g.fotoExito2 || !fotoExito2)) { fotoExito2URL = data.fotoExito2URL; fotoExito2 = ''; }
+    if (data.fotoExito3URL && (fotoExito3 === g.fotoExito3 || !fotoExito3)) { fotoExito3URL = data.fotoExito3URL; fotoExito3 = ''; }
     if (Array.isArray(data.competenciaURLs) && Array.isArray(g.competenciaEvidencias) && typeof competenciaList !== 'undefined') {
       data.competenciaURLs.forEach(function(u, i){ const ev = competenciaList[i], env = g.competenciaEvidencias[i]; if (u && ev && env && (ev.foto === env.foto || !ev.foto)) { ev.fotoURL = u; ev.foto = ''; } });
     }
@@ -1443,6 +1473,10 @@ let fotoIngreso = '', fotoIngresoURL = '';
 let fotoSalida = '', fotoSalidaURL = '';
 let fotoPremios = '', fotoPremiosURL = '';
 let fotoExito = '', fotoExitoURL = '';
+let fotoExito2 = '', fotoExito2URL = '', fotoExito3 = '', fotoExito3URL = '';
+const EXITO_CLAVES = ['exito', 'exito2', 'exito3'];
+function fotosExitoTomadas(){ return [fotoExito||fotoExitoURL, fotoExito2||fotoExito2URL, fotoExito3||fotoExito3URL].filter(Boolean).length; }
+function actualizarExitoCont(){ const el=document.getElementById('exitoCont'); if(!el) return; const n=fotosExitoTomadas(); el.textContent=(n===3?'✓ ':'')+n+' de 3 fotos tomadas'; el.className='exito-cont'+(n===3?' ok':''); }
 let ejecEstados = {}, ejecConfirmado = false, pacList = [];
 let ventasList = [], degustacionesList = [], vozList = [], competenciaList = [], premiosEntregados = [];
 let asesorSel = { nombre:'', documento:'', telefono:'' };
@@ -1465,6 +1499,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('fileSalida').addEventListener('change', e => leerFotoSimple(e, 'salida'));
   document.getElementById('filePremios').addEventListener('change', e => leerFotoSimple(e, 'premios'));
   document.getElementById('fileExito').addEventListener('change', e => leerFotoSimple(e, 'exito'));
+  document.getElementById('fileExito2').addEventListener('change', e => leerFotoSimple(e, 'exito2'));
+  document.getElementById('fileExito3').addEventListener('change', e => leerFotoSimple(e, 'exito3'));
   document.querySelectorAll('input[name="pacHay"]').forEach(r => r.addEventListener('change', onPacChange));
 
   let pt; const persistDeb = () => { clearTimeout(pt); pt=setTimeout(persistir, 600); };
@@ -1656,6 +1692,8 @@ function aplicarGestionRemota(registroIdRecuperado, g){
   fotoSalida=''; fotoSalidaURL=g.fotoSalidaURL||''; aplicarFoto('salida', fotoSalidaURL);
   fotoPremios=''; fotoPremiosURL=g.fotoPremiosURL||''; aplicarFoto('premios', fotoPremiosURL);
   fotoExito=''; fotoExitoURL=g.fotoExitoURL||''; aplicarFoto('exito', fotoExitoURL);
+  fotoExito2=''; fotoExito2URL=g.fotoExito2URL||''; aplicarFoto('exito2', fotoExito2URL);
+  fotoExito3=''; fotoExito3URL=g.fotoExito3URL||''; aplicarFoto('exito3', fotoExito3URL);
   ejecEstados={}; (g.ejecucionNovedades||[]).forEach(n=>{ const cod=Object.keys(EST_EJEC).find(k=>EST_EJEC[k].t===n.estado); if(cod) ejecEstados[n.producto]=cod; });
   ejecConfirmado=String(g.modulosGuardados||'').indexOf('ejecucion')>=0;
   pacList=(Array.isArray(g.pacExhibiciones)?g.pacExhibiciones:[]).map(x=>Object.assign({id:uid('pac')},x));
@@ -1950,9 +1988,13 @@ function listaVinosPortafolio(){
 }
 /* Referencias que se revisan en este punto: las marcadas "Revisar en visita" y codificadas en la cadena del punto
    (en una cadena sin mapa, solo los vinos de foco). */
+const ORDEN_CAT_EJEC = ['Vinos y espumosos','Licores y mezcladores','Aceites','Conservas Selecto','Heinz y Kraft','Hogar Altezza'];
+function ordenCat(c){ const i=ORDEN_CAT_EJEC.indexOf(c); return i<0?99:i; }
+/* Todas las marcas del portafolio codificadas en la cadena del punto (vinos, licores, aceites, conservas, Heinz/Kraft, Altezza).
+   En una cadena sin mapa se muestran las codificadas en cualquiera de las dos. Se omiten los artículos «Por identificar». */
 function listaEjecucion(){
   const cad=getCadena(), pf=parametrizacion.portafolio||[];
-  return pf.filter(x=>x.r && (cad==='Olímpica' ? x.o : cad==='Éxito/Carulla' ? x.e : x.f));
+  return pf.filter(x=>x.p && x.c!=='Por identificar' && (cad==='Olímpica' ? x.o : cad==='Éxito/Carulla' ? x.e : (x.e||x.o||x.f)));
 }
 function renderEjecucion(){
   const cont=document.getElementById('listaEjecucion'); if(!cont) return;
@@ -1962,13 +2004,22 @@ function renderEjecucion(){
   const cad=getCadena();
   const elCad=document.getElementById('ejecCadena');
   if(elCad) elCad.textContent = (getPDV()||'Elige tu punto')+' · '+cad+' · '+lista.length+' referencias para revisar';
-  const abiertas=new Set(Array.prototype.map.call(cont.querySelectorAll('details[open]'), d=>d.getAttribute('data-m')));
+  const abiertas=new Set(Array.prototype.map.call(cont.querySelectorAll('details.exe-marca[open]'), d=>d.getAttribute('data-m')));
+  const catAbiertas=new Set(Array.prototype.map.call(cont.querySelectorAll('details.exe-cat[open]'), d=>d.getAttribute('data-c')));
+  const primeraVez=!cont.querySelector('details.exe-cat');
   if(!lista.length){
-    cont.innerHTML='<div class="empty-hint">Todavía no hay referencias para revisar en este punto.<br>El supervisor las activa en la hoja «Portafolio» (columna «Revisar en visita»).</div>';
+    cont.innerHTML='<div class="empty-hint">Todavía no hay referencias para revisar en este punto.<br>Elige tu punto de venta en el Ingreso; las referencias salen del portafolio codificado en su cadena.</div>';
     actualizarEjecResumen(); return;
   }
-  const g={}; lista.forEach(x=>{ (g[x.m]=g[x.m]||[]).push(x); });
-  cont.innerHTML = Object.keys(g).sort((a,b)=>a.localeCompare(b,'es')).map(m=>{
+  const cats={}; lista.forEach(x=>{ const c=x.c||'Otros'; (cats[c]=cats[c]||[]).push(x); });
+  const ordenCats=Object.keys(cats).sort((a,b)=>ordenCat(a)-ordenCat(b)||a.localeCompare(b,'es'));
+  cont.innerHTML = ordenCats.map((c,ci)=>{
+    const enCat=cats[c]; const novCat=enCat.filter(x=>ejecEstados[x.p]).length;
+    const abrir = novCat || catAbiertas.has(c) || (primeraVez && ci===0);
+    const g={}; enCat.forEach(x=>{ const m=x.m||'Otras'; (g[m]=g[m]||[]).push(x); });
+    return '<details class="exe-cat" data-c="'+escAttr(c)+'"'+(abrir?' open':'')+'><summary><span class="exe-mn">'+escHtml(c)+'</span><span class="exe-mc">'+enCat.length+'</span>'+
+      (novCat?'<span class="exe-nov">'+novCat+' novedad'+(novCat>1?'es':'')+'</span>':'<span class="exe-okm">✓</span>')+'</summary><div class="exe-cat-in">'+
+    Object.keys(g).sort((a,b)=>a.localeCompare(b,'es')).map(m=>{
     const items=g[m]; const nov=items.filter(x=>ejecEstados[x.p]).length;
     return '<details class="exe-marca'+(nov?' tiene':'')+'" data-m="'+escAttr(m)+'"'+((nov||abiertas.has(m))?' open':'')+'><summary><span class="exe-mn">'+escHtml(m)+'</span><span class="exe-mc">'+items.length+'</span>'+
       (nov?'<span class="exe-nov">'+nov+' novedad'+(nov>1?'es':'')+'</span>':'<span class="exe-okm">✓</span>')+'</summary>'+
@@ -1976,6 +2027,7 @@ function renderEjecucion(){
         return '<button type="button" class="exe-row'+(est?' est-'+est:'')+'" data-p="'+escAttr(x.p)+'">'+
           (im?'<img src="'+im+'" alt="" loading="lazy">':'<span class="exe-ic"><svg class="icon"><use href="#i-wine"/></svg></span>')+
           '<span class="exe-nm">'+escHtml(x.p)+'</span><span class="exe-st">'+(est?EST_EJEC[est].e+' '+EST_EJEC[est].t:'✓ Bien')+'</span></button>'; }).join('')+'</details>';
+  }).join('')+'</div></details>';
   }).join('');
   cont.onclick=function(e){ const b=e.target.closest('.exe-row'); if(b) abrirEstado(b.getAttribute('data-p')); };
   actualizarEjecResumen();
@@ -2204,7 +2256,9 @@ const FOTO_VARS = {
   ingreso: { get:()=>fotoIngreso, set:v=>fotoIngreso=v, getURL:()=>fotoIngresoURL, setURL:v=>fotoIngresoURL=v },
   salida: { get:()=>fotoSalida, set:v=>fotoSalida=v, getURL:()=>fotoSalidaURL, setURL:v=>fotoSalidaURL=v },
   premios: { get:()=>fotoPremios, set:v=>fotoPremios=v, getURL:()=>fotoPremiosURL, setURL:v=>fotoPremiosURL=v },
-  exito: { get:()=>fotoExito, set:v=>fotoExito=v, getURL:()=>fotoExitoURL, setURL:v=>fotoExitoURL=v }
+  exito: { get:()=>fotoExito, set:v=>fotoExito=v, getURL:()=>fotoExitoURL, setURL:v=>fotoExitoURL=v },
+  exito2: { get:()=>fotoExito2, set:v=>fotoExito2=v, getURL:()=>fotoExito2URL, setURL:v=>fotoExito2URL=v },
+  exito3: { get:()=>fotoExito3, set:v=>fotoExito3=v, getURL:()=>fotoExito3URL, setURL:v=>fotoExito3URL=v }
 };
 function aplicarFoto(clave, data){
   if(!data) return;
@@ -2217,6 +2271,7 @@ function aplicarFoto(clave, data){
   if(def) def.style.display='none';
   if(prev) prev.style.display='block';
   if(up) up.classList.add('has');
+  if(EXITO_CLAVES.indexOf(clave)>=0) actualizarExitoCont();
 }
 function capitaliza(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
 function leerFotoSimple(e, clave){
@@ -2239,12 +2294,15 @@ function quitarFoto(clave){
   if(clave==='salida'){ fotoSalida=''; fotoSalidaURL=''; document.getElementById('fileSalida').value=''; }
   if(clave==='premios'){ fotoPremios=''; fotoPremiosURL=''; document.getElementById('filePremios').value=''; }
   if(clave==='exito'){ fotoExito=''; fotoExitoURL=''; document.getElementById('fileExito').value=''; }
+  if(clave==='exito2'){ fotoExito2=''; fotoExito2URL=''; document.getElementById('fileExito2').value=''; }
+  if(clave==='exito3'){ fotoExito3=''; fotoExito3URL=''; document.getElementById('fileExito3').value=''; }
   const def=document.getElementById('def'+capitaliza(clave));
   const prev=document.getElementById('prev'+capitaliza(clave));
   const up=document.getElementById('upload'+capitaliza(clave));
   if(def) def.style.display='block';
   if(prev) prev.style.display='none';
   if(up) up.classList.remove('has');
+  if(EXITO_CLAVES.indexOf(clave)>=0) actualizarExitoCont();
   persistir(); persistirFotos();
 }
 /* Compresión pensada para celulares con poca RAM:
@@ -2317,11 +2375,11 @@ function cerrarPersona(){ document.getElementById('personaModal').classList.remo
 function persistir(){
   if(restaurando) return;
   try{
-    const campos=recolectarGestion(); campos.fotoIngreso=''; campos.fotoSalida=''; campos.fotoPremios=''; campos.fotoExito='';
+    const campos=recolectarGestion(); campos.fotoIngreso=''; campos.fotoSalida=''; campos.fotoPremios=''; campos.fotoExito=''; campos.fotoExito2=''; campos.fotoExito3='';
     if(Array.isArray(campos.competenciaEvidencias)) campos.competenciaEvidencias=campos.competenciaEvidencias.map(ev=>Object.assign({},ev,{foto:''}));
     if(!inicioSesion && (window._comenzando||registroId)) inicioSesion=Date.now();
     const data={ loggedIn:true, guardadoEn:Date.now(), inicio:inicioSesion, registroId, saved, current, ubicacion, esUsuarioEspecial,
-      fotoIngresoURL, fotoSalidaURL, fotoPremiosURL, fotoExitoURL, ejecEstados, ejecConfirmado, campos, asesorSel,
+      fotoIngresoURL, fotoSalidaURL, fotoPremiosURL, fotoExitoURL, fotoExito2URL, fotoExito3URL, ejecEstados, ejecConfirmado, campos, asesorSel,
       listas:{ ventasList, degustacionesList, pacList, vozList, premiosEntregados, competenciaList: competenciaList.map(ev=>Object.assign({},ev,{foto:''})) } };
     localStorage.setItem(LS_KEY, JSON.stringify(data));
   }catch(e){ avisoMemoriaLlena(); }
@@ -2330,7 +2388,7 @@ function avisoMemoriaLlena(){ if(window._avisoMem) return; window._avisoMem=true
 function persistirFotos(){
   try{
     const competenciaFotos={}; competenciaList.forEach(ev=>{ if(ev.foto) competenciaFotos[ev.id]=ev.foto; });
-    localStorage.setItem(LS_FOTOS, JSON.stringify({ fotoIngreso, fotoSalida, fotoPremios, fotoExito, competenciaFotos }));
+    localStorage.setItem(LS_FOTOS, JSON.stringify({ fotoIngreso, fotoSalida, fotoPremios, fotoExito, fotoExito2, fotoExito3, competenciaFotos }));
   }catch(e){ avisoMemoriaLlena(); }
 }
 function limpiarSesionLocal(){ try{ localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_FOTOS); }catch(e){} }
@@ -2376,11 +2434,13 @@ function restaurarSesion(){
   ubicacion=d.ubicacion||{lat:null,lng:null,acc:null};
   aplicarUbicacionUI();
   let fotos={}; try{ fotos=JSON.parse(localStorage.getItem(LS_FOTOS)||'{}'); }catch(e){}
-  fotoIngresoURL=d.fotoIngresoURL||''; fotoSalidaURL=d.fotoSalidaURL||''; fotoPremiosURL=d.fotoPremiosURL||''; fotoExitoURL=d.fotoExitoURL||'';
+  fotoIngresoURL=d.fotoIngresoURL||''; fotoSalidaURL=d.fotoSalidaURL||''; fotoPremiosURL=d.fotoPremiosURL||''; fotoExitoURL=d.fotoExitoURL||''; fotoExito2URL=d.fotoExito2URL||''; fotoExito3URL=d.fotoExito3URL||'';
   if(fotos.fotoIngreso){ fotoIngreso=fotos.fotoIngreso; aplicarFoto('ingreso', fotos.fotoIngreso); } else if(fotoIngresoURL){ aplicarFoto('ingreso', fotoIngresoURL); }
   if(fotos.fotoSalida){ fotoSalida=fotos.fotoSalida; aplicarFoto('salida', fotos.fotoSalida); } else if(fotoSalidaURL){ aplicarFoto('salida', fotoSalidaURL); }
   if(fotos.fotoPremios){ fotoPremios=fotos.fotoPremios; aplicarFoto('premios', fotos.fotoPremios); } else if(fotoPremiosURL){ aplicarFoto('premios', fotoPremiosURL); }
   if(fotos.fotoExito){ fotoExito=fotos.fotoExito; aplicarFoto('exito', fotos.fotoExito); } else if(fotoExitoURL){ aplicarFoto('exito', fotoExitoURL); }
+  if(fotos.fotoExito2){ fotoExito2=fotos.fotoExito2; aplicarFoto('exito2', fotos.fotoExito2); } else if(fotoExito2URL){ aplicarFoto('exito2', fotoExito2URL); }
+  if(fotos.fotoExito3){ fotoExito3=fotos.fotoExito3; aplicarFoto('exito3', fotos.fotoExito3); } else if(fotoExito3URL){ aplicarFoto('exito3', fotoExito3URL); }
   if(fotos.competenciaFotos){ competenciaList.forEach(ev=>{ if(fotos.competenciaFotos[ev.id]) ev.foto=fotos.competenciaFotos[ev.id]; }); renderCompetencia(); }
   document.getElementById('observacionesGenerales').value=g.observacionesGenerales||'';
   document.getElementById('proximaVisita').value=g.proximaVisita||'';
@@ -2415,7 +2475,7 @@ function validarModulo(id){
       pacList.forEach((p,i)=>{ if(!p.tipo) e.push('Tipo de exhibición '+(i+1)); if(!p.estado) e.push('Estado de la exhibición '+(i+1)); });
     }
     if(val('caras')!=='' && !cantidadValida(val('caras'),0,500)) e.push('Caras en góndola (número entero de 0 a 500)');
-    if(!(fotoExito||fotoExitoURL)) e.push('Foto de éxito (obligatoria)');
+    { const nf=fotosExitoTomadas(); if(nf<3) e.push('Fotos de éxito: llevas '+nf+' de 3 (son obligatorias las 3)'); }
   }
   if(id==='ventas'){
     const v=(document.querySelector('input[name="ventaRealizada"]:checked')||{}).value;
@@ -2489,7 +2549,7 @@ function recolectarGestion(){
     pacHay: (document.querySelector('input[name="pacHay"]:checked')||{}).value||'', pacMotivoNo: val('pacMotivoNo'),
     pacExhibiciones: pacList.map(p=>({tipo:p.tipo,estado:p.estado})),
     caras: val('caras'), linealOrdenado: (document.querySelector('input[name="linealOrdenado"]:checked')||{}).value||'',
-    fotoExito: fotoExito, fotoExitoURL: fotoExitoURL, ejecucionObservaciones: val('ejecucionObservaciones'),
+    fotoExito: fotoExito, fotoExitoURL: fotoExitoURL, fotoExito2: fotoExito2, fotoExito2URL: fotoExito2URL, fotoExito3: fotoExito3, fotoExito3URL: fotoExito3URL, ejecucionObservaciones: val('ejecucionObservaciones'),
     observacionesGenerales: val('observacionesGenerales'), proximaVisita: val('proximaVisita'),
     modulosGuardados: ''
   };
@@ -2567,7 +2627,7 @@ function renderResumen(){
   nov.forEach(pn=>{ eH+='<div class="res-mini">• '+escHtml(pn)+': <b>'+EST_EJEC[ejecEstados[pn]].t+'</b></div>'; });
   eH+='<div class="res-line"><span class="rk">Exhibiciones adicionales</span><span class="rv">'+(pacR==='Si'?pacList.length+' ('+pacList.map(x=>escHtml(x.tipo||'—')).join(', ')+')':(pacR==='No'?'No · '+escHtml(val('pacMotivoNo')||'—'):'—'))+'</span></div>';
   if(val('caras')!=='') eH+='<div class="res-line"><span class="rk">Caras en góndola</span><span class="rv">'+escHtml(val('caras'))+'</span></div>';
-  eH+='<div class="res-line"><span class="rk">Foto de éxito</span><span class="rv">'+((fotoExito||fotoExitoURL)?'Tomada ✓':'—')+'</span></div>';
+  eH+='<div class="res-line"><span class="rk">Fotos de éxito</span><span class="rv">'+fotosExitoTomadas()+' de 3'+(fotosExitoTomadas()===3?' ✓':'')+'</span></div>';
   h+=secRaw('i-shelf','Ejecución en el punto',eH);
 
   const degR=(document.querySelector('input[name="degustacionRealizada"]:checked')||{}).value||'';
@@ -2810,10 +2870,10 @@ function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
       case 'ejecucion': return compactar([
         P(h, 'Ejecución en el punto', 'Aquí revisas que tus productos estén surtidos, con precio y bien exhibidos. Es lo que más cuida Meico en cada visita.'),
         P('#btnTodoOk', 'Todo en orden', 'Si miraste la góndola y todo está exhibido y con precio, toca este botón verde. Es lo más rápido.'),
-        P('#listaEjecucion', 'Marca solo lo que falla', 'Abre la marca, toca el producto y elige el problema: sin precio, agotado, en bodega sin surtir o no llegó al punto. Después toca «Listo».'),
+        P('#listaEjecucion', 'Marca solo lo que falla', 'Están todas las marcas de Meico por categoría (vinos, licores, aceites, conservas, Heinz y Kraft, Altezza). Abre la categoría y la marca, toca el producto y elige el problema: sin precio, agotado, en bodega sin surtir o no llegó al punto. Después toca «Listo».'),
         P('#bloquePac', 'Exhibiciones adicionales', 'Contesta si hay exhibiciones adicionales de Meico. Si hay, elige el tipo y cómo está; si no, di por qué.'),
         P('#bloqueGondola', 'Góndola', 'Opcional: cuenta las caras de Meico y di si dejaste el lineal ordenado.'),
-        P('#uploadExito', 'Foto de éxito (obligatoria)', 'Toma una foto de tu góndola o exhibición bien ejecutada. Sin ella no se puede guardar.'),
+        P('#gridExito', 'Fotos de éxito (3 obligatorias)', 'Toma exactamente 3 fotos de tu góndola y exhibiciones bien ejecutadas. Sin las 3 no se puede guardar.'),
         guardar(id, 'Guardar Ejecución', 'Guarda este módulo. Si falta algo, te dice exactamente qué.')
       ]);
       case 'premios': return compactar([
@@ -3145,7 +3205,7 @@ function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
       {t:'Paso 2 · Todo en orden', x:'Mira la góndola. Si todo está exhibido y con precio, toca el botón verde «Todo en orden».', p:{h:'Ejecución en el punto', it:[['Surtido y precios',''],['✓ Todo en orden','bt foco'],['Terra Vega · 12 ✓','']]}},
       {t:'Paso 3 · Marca lo que falla', x:'Si algo falla, abre la marca, toca el producto y elige: sin precio, agotado, en bodega o no llegó. Luego toca «Listo».', p:{h:'Ejecución en el punto', it:[['Terra Vega · 1 novedad','foco'],['Terra Vega Malbec · 🚫 Agotado',''],['✓ Listo','bt']]}},
       {t:'Paso 4 · Exhibiciones', x:'Contesta si hay exhibiciones adicionales y elige el tipo y cómo están.', p:{h:'Ejecución en el punto', it:[['¿Hay exhibiciones adicionales?',''],['Sí','bt foco'],['Cabecera de góndola','']]}},
-      {t:'Paso 5 · Foto de éxito', x:'Toma la foto de éxito de tu góndola. Es obligatoria. Luego guarda.', p:{h:'Ejecución en el punto', it:[['📷 Foto de éxito','ft foco'],['Guardar Ejecución','bt']]}}
+      {t:'Paso 5 · Fotos de éxito', x:'Toma las 3 fotos de éxito de tu góndola y exhibiciones. Son obligatorias. Luego guarda.', p:{h:'Ejecución en el punto', it:[['📷 Foto 1 · 📷 Foto 2 · 📷 Foto 3','ft foco'],['Guardar Ejecución','bt']]}}
     ]},
     ingreso: {titulo:'Cómo ingresar al punto de venta', pasos:[
       {t:'Paso 1 · Empezar', x:'Escribe tu nombre y tu documento, elige la ciudad y el punto de venta y toca «Comenzar».', p:{h:'Meico', it:[['Nombre completo',''],['Número de documento',''],['Ciudad · Punto de venta',''],['Comenzar →','bt foco']]}},
