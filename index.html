@@ -504,7 +504,7 @@
 
       <div id="identManual">
         <div class="pinput"><span class="pic"><svg class="icon"><use href="#i-user"/></svg></span><input type="text" id="asesorNombreTexto" placeholder="Nombre completo" autocomplete="name" oninput="onIdentChange()"></div>
-        <div class="pinput"><span class="pic"><svg class="icon"><use href="#i-id"/></svg></span><input type="tel" id="asesorDocumentoTexto" placeholder="Número de documento" inputmode="numeric" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9]/g,'');onIdentChange()"></div>
+        <div class="pinput"><span class="pic"><svg class="icon"><use href="#i-id"/></svg></span><input type="tel" id="asesorDocumentoTexto" maxlength="12" placeholder="Número de documento" inputmode="numeric" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9]/g,'');onIdentChange()"></div>
       </div>
 
       <div class="pselect"><span class="pic"><svg class="icon"><use href="#i-pin"/></svg></span>
@@ -2499,6 +2499,7 @@ function validarModulo(id){
   if(id==='ingreso'){
     if(!getAsesorNombre()) e.push('Asesor');
     if(!getAsesorDocumento()) e.push('Documento del asesor');
+    else if(getAsesorDocumento().length<5||getAsesorDocumento().length>12) e.push('Tu número de cédula (no el código de sesión)');
     if(!getCiudad()) e.push('Ciudad');
     if(!getPDV()) e.push('Punto de venta');
     if(!ubicacion.lat || !ubicacion.lng) e.push('Ubicación GPS');
@@ -2603,9 +2604,11 @@ async function guardarModulo(id, finalizar){
   const yaEstaba=!!saved[id];
   saved[id]=true;
   gestion.modulosGuardados=Object.keys(saved).filter(k=>saved[k]).join(', ');
-  if(finalizar) gestion.horaSalidaPDV=new Date().toString();
+  /* la hora de salida se guarda una sola vez y viaja en todos los envíos posteriores (así un reenvío no la pierde) */
+  { const kHs='meico_hs_'+registroId; let hs=0; try{ hs=+localStorage.getItem(kHs)||0; if(!hs&&(finalizar||id==='salida')){ hs=Date.now(); localStorage.setItem(kHs,String(hs)); } }catch(e){ if(finalizar||id==='salida') hs=Date.now(); }
+    if(hs){ gestion.horaSalidaCliente=hs; gestion.horaSalidaPDV=new Date(hs).toString(); } }
   { const kHi='meico_hi_'+registroId; let hi=0; try{ hi=+localStorage.getItem(kHi)||0; if(!hi){ hi=Date.now(); localStorage.setItem(kHi,String(hi)); } }catch(e){ hi=hi||Date.now(); }
-    gestion.horaIngresoCliente=hi; if(finalizar||id==='salida') gestion.horaSalidaCliente=Date.now(); }
+    gestion.horaIngresoCliente=hi; }
   const tituloModulo=finalizar?'Finalizando gestión...':'Guardando '+(MODS.find(m=>m.id===id)||{}).label+'...';
   const tEspera=setTimeout(()=>mostrarLoading(tituloModulo), 700); /* solo aparece si el celular tarda en guardar localmente */
   // Envío resiliente: con señal buena se guarda de inmediato. Con señal mala/intermitente (sin red, 2G,
