@@ -928,7 +928,7 @@ const SESION_MAX_MS = 16 * 60 * 60 * 1000;
 
 // ============================================================
 // RESILIENCIA: plataforma (SO/navegador), red inestable con cola offline
-// y cierre automático de sesión a las 11:00 p. m. (hora Colombia)
+// y cierre automático de sesión a las 11:50 p. m. (hora Colombia)
 // ============================================================
 
 // ===== PLATAFORMA =====
@@ -1246,13 +1246,13 @@ function iniciarResiliencia(){
   actualizarPill(); vaciarOutbox(false);
 }
 
-// ===== CIERRE AUTOMÁTICO DE SESIÓN: 11:00 p. m. (hora de Colombia, UTC-5 sin horario de verano) =====
-const CORTE_HORA = 23, LS_LOGOUT_MSG = 'meiconavidad_logout_msg';
+// ===== CIERRE AUTOMÁTICO DE SESIÓN: 11:50 p. m. (hora de Colombia, UTC-5 sin horario de verano) =====
+const CORTE_HORA = 23, CORTE_MIN = 50, LS_LOGOUT_MSG = 'meiconavidad_logout_msg';
 let inicioSesion = 0, cerrandoNocturno = false, avisoCorteMostrado = false;
 function ultimoCorte(ahora){
   const OFF = 5 * 3600000;
   const s = new Date(ahora - OFF); /* reloj de Bogotá leído con getUTC* */
-  let c = Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate(), CORTE_HORA, 0, 0);
+  let c = Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate(), CORTE_HORA, CORTE_MIN, 0);
   if (c > ahora - OFF) c -= 86400000;
   return c + OFF;
 }
@@ -1263,7 +1263,7 @@ function verificarCorteNocturno(){
   if (inicioSesion < ultimoCorte(ahora)) { cierreAutomaticoNocturno(); return; }
   if (!avisoCorteMostrado && proximoCorte(ahora) - ahora <= 5 * 60000) {
     avisoCorteMostrado = true;
-    toast('⏰ Tu sesión se cerrará automáticamente a las 11:00 p. m. Guarda tu gestión.', true, 6000);
+    toast('⏰ Tu sesión se cerrará automáticamente a las 11:50 p. m. Guarda tu gestión.', true, 6000);
   }
 }
 async function cierreAutomaticoNocturno(){
@@ -1275,7 +1275,7 @@ async function cierreAutomaticoNocturno(){
 }
 function mostrarMensajeCierreNocturno(){
   let t = null; try { t = localStorage.getItem(LS_LOGOUT_MSG); localStorage.removeItem(LS_LOGOUT_MSG); } catch (e) {}
-  if (t && (Date.now() - Number(t)) < 12 * 3600000) setTimeout(function(){ toast('Tu sesión se cerró automáticamente a las 11:00 p. m. Inicia sesión de nuevo.', true, 6000); }, 600);
+  if (t && (Date.now() - Number(t)) < 12 * 3600000) setTimeout(function(){ toast('Tu sesión se cerró automáticamente a las 11:50 p. m. Inicia sesión de nuevo.', true, 6000); }, 600);
 }
 const PARAM_CACHE_KEY = 'meiconavidad_param_cache_v2';
 const PARAM_CACHE_TTL_MS = 5 * 60 * 1000; /* igual al TTL del caché del backend */
@@ -2438,7 +2438,7 @@ function restaurarSesion(){
   if(!d || !d.loggedIn || !d.campos) return false;
   if(d.guardadoEn && (Date.now()-d.guardadoEn) > SESION_MAX_MS){ limpiarSesionLocal(); return false; }
   const iniSes=d.inicio||d.guardadoEn||0;
-  if(iniSes && iniSes < ultimoCorte(Date.now())){ /* la sesión quedó abierta pasadas las 11:00 p. m. */
+  if(iniSes && iniSes < ultimoCorte(Date.now())){ /* la sesión quedó abierta pasadas las 11:50 p. m. */
     limpiarSesionLocal();
     if(d.registroId){ try{ localStorage.setItem(LS_LOGOUT_MSG, String(Date.now())); }catch(e){} }
     return false;
@@ -2879,7 +2879,7 @@ function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
       P('#btnPersona', 'Mi información', 'Abre tus datos, el punto de venta actual y tu CÓDIGO DE SESIÓN, que sirve para recuperar la gestión si cambias de celular o se cierra la app.'),
       P('#fab', 'Menú de módulos', 'Te mueve entre Ingreso, Ventas, Degustación, Obsequios, Voz del Consumidor, Competencia y Salida. El candado 🔒 indica módulo bloqueado (falta guardar el Ingreso) y el check ✓, módulo guardado.'),
       P(function(){ return (typeof _pillEl !== 'undefined' && _pillEl && _pillEl.style.display !== 'none') ? _pillEl : null; }, 'Pendientes por enviar', 'Este aviso aparece cuando no había buena señal: tu información quedó guardada en el celular y se envía sola al volver la red. Tócalo para reintentar ya.'),
-      P('#btnSalir', 'Cerrar sesión', 'Cierra tu sesión en este celular. Úsalo solo al terminar tu jornada; de todas formas, la sesión se cierra sola a las 11:00 p. m.')
+      P('#btnSalir', 'Cerrar sesión', 'Cierra tu sesión en este celular. Úsalo solo al terminar tu jornada; de todas formas, la sesión se cierra sola a las 11:50 p. m.')
     ]);
   }
   function guardar(id, titulo, texto){ return P(mod(id) + ' .save-row .btn', titulo, texto); }
