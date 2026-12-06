@@ -2279,7 +2279,7 @@ function leerFotoEvidencia(e, itemId){
   const file=e.target.files[0]; if(!file) return;
   if(file.size>25*1024*1024){ alert('La imagen es muy pesada (más de 25 MB).'); e.target.value=''; return; }
   comprimirImagen(file, 1280, 0.7, data=>{
-    if(!data){ alert('No se pudo procesar la foto. Intenta de nuevo.'); e.target.value=''; return; }
+    if(!data){ alert(FOTO_FUE_NEGRA ? 'La foto salió NEGRA y no se guardó. Revisa que la cámara no esté tapada y tómala de nuevo.' : 'No se pudo procesar la foto. Intenta de nuevo.'); e.target.value=''; return; }
     const it=competenciaList.find(x=>x.id===itemId); if(it){ it.foto=data; it.fotoURL=''; }
     document.getElementById('imgComp_'+itemId).src=data;
     document.getElementById('defComp_'+itemId).style.display='none';
@@ -2316,7 +2316,7 @@ function leerFotoSimple(e, clave){
   const file=e.target.files[0]; if(!file) return;
   if(file.size>25*1024*1024){ alert('La imagen es muy pesada (más de 25 MB).'); e.target.value=''; return; }
   comprimirImagen(file, 1280, 0.7, data=>{
-    if(!data){ alert('No se pudo procesar la foto (memoria insuficiente en el dispositivo). Cierra otras apps/pestañas e intenta de nuevo.'); e.target.value=''; return; }
+    if(!data){ alert(FOTO_FUE_NEGRA ? 'La foto salió NEGRA y no se guardó. Revisa que la cámara no esté tapada, cierra otras apps y tómala de nuevo.' : 'No se pudo procesar la foto (memoria insuficiente en el dispositivo). Cierra otras apps/pestañas e intenta de nuevo.'); e.target.value=''; return; }
     FOTO_VARS[clave].set(data); FOTO_VARS[clave].setURL('');
     if(clave==='ingreso'){ fotoIngreso=data; fotoIngresoURL=''; }
     if(clave==='salida'){ fotoSalida=data; fotoSalidaURL=''; }
@@ -2348,8 +2348,22 @@ function quitarFoto(clave){
    - cada lienzo se libera al terminar (iPhone tiene un tope de memoria de lienzos y fallaba tras varias fotos);
    - si no alcanza la memoria, se reintenta más pequeña antes de rendirse. */
 function liberarLienzo(c){ try{ c.width=0; c.height=0; }catch(e){} }
+/* Foto negra: pasa cuando el celular se queda sin memoria gráfica (el lienzo sale en negro) o con la cámara tapada.
+   Se mide la luz en una miniatura 16x16: las fotos negras dan media ≈2 y máximo ≈4; una góndola normal, media 70-90. */
+function lienzoNegro(c){
+  try{
+    const m=document.createElement('canvas'); m.width=16; m.height=16;
+    const x=m.getContext('2d'); x.drawImage(c,0,0,16,16);
+    const d=x.getImageData(0,0,16,16).data; let s=0, mx=0;
+    for(let i=0;i<d.length;i+=4){ const l=(d[i]*3+d[i+1]*6+d[i+2])/10; s+=l; if(l>mx) mx=l; }
+    liberarLienzo(m);
+    return s/256 < 18 && mx < 60;
+  }catch(e){ return false; }
+}
+let FOTO_FUE_NEGRA = false;
 function comprimirImagen(archivo, maxLado, calidad, cb, intento){
   intento = intento || 1;
+  if(intento===1) FOTO_FUE_NEGRA=false;
   const terminar = function(data){
     if(data || intento >= 3){ cb(data || null); return; }
     comprimirImagen(archivo, Math.round(maxLado*0.75), Math.max(0.5, calidad-0.1), cb, intento+1); /* menos memoria en el siguiente intento */
@@ -2369,6 +2383,7 @@ function comprimirImagen(archivo, maxLado, calidad, cb, intento){
         c=document.createElement('canvas'); c.width=w; c.height=h;
         c.getContext('2d').drawImage(bitmap,0,0,w,h);
         if(bitmap.close) bitmap.close();
+        if(lienzoNegro(c)){ liberarLienzo(c); FOTO_FUE_NEGRA=true; comprimirImagenFallback(archivo, maxLado, calidad, terminar); return; }
         const data=c.toDataURL('image/jpeg', calidad); liberarLienzo(c);
         terminar(data && data.length>1000 ? data : null);
         return;
@@ -2388,6 +2403,8 @@ function comprimirImagenFallback(archivo, maxLado, calidad, cb){
     try{
       const c=document.createElement('canvas'); c.width=w; c.height=h;
       c.getContext('2d').drawImage(img,0,0,w,h);
+      if(lienzoNegro(c)){ liberarLienzo(c); FOTO_FUE_NEGRA=true; cb(null); return; }
+      FOTO_FUE_NEGRA=false;
       const data=c.toDataURL('image/jpeg', calidad); liberarLienzo(c);
       cb(data && data.length>1000 ? data : null);
     }catch(err){ cb(null); }
