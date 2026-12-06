@@ -119,6 +119,12 @@ tfoot td{font-weight:800;background:#FBF7F8;position:sticky;bottom:0}
 .ph:hover img{transform:scale(1.04)}
 .ph.falta{cursor:default;display:grid;place-items:center;font-size:11px;color:var(--muted);text-align:center;padding:6px;border:1.5px dashed #E3D6DA;background:#FBF8F9}
 .ph .tag{position:absolute;left:6px;bottom:6px;background:rgba(42,8,25,.75);color:#fff;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px}
+.pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:12px 0}
+.pg{border:1px solid var(--line);background:#fff;border-radius:10px;min-width:36px;height:36px;padding:0 10px;cursor:pointer;font-weight:700;color:var(--ink2)}
+.pg:hover:not([disabled]){border-color:var(--vino-l);color:var(--vino)}
+.pg.on{background:var(--vino);border-color:var(--vino);color:#fff}
+.pg[disabled]{opacity:.4;cursor:default}
+.pg-sep{color:var(--muted);padding:0 2px}.pg-info{font-size:12px;color:var(--ink2);margin-left:8px}
 .gtools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 
 /* Modal y visor */
@@ -175,6 +181,7 @@ tfoot td{font-weight:800;background:#FBF7F8;position:sticky;bottom:0}
   <div class="fil"><label>Cadena</label><select id="fCadena"></select></div>
   <div class="fil"><label>PDV</label><select id="fPdv"></select></div>
   <div class="fil"><label>Asesor</label><select id="fAsesor"></select></div>
+  <div class="fil"><label>Jornada</label><select id="fTipo"><option value="">Todas</option><option>Impulso y ventas</option><option>Ejecución (mercadeo)</option><option>Solo ingreso/salida</option></select></div>
   <button class="limpiar" id="limpiar" hidden>✕ Quitar filtros</button>
 </div></div>
 
@@ -213,8 +220,8 @@ tfoot td{font-weight:800;background:#FBF7F8;position:sticky;bottom:0}
 var DASH_URL = 'https://script.google.com/macros/s/AKfycbx9QUev9PM7h1beB2lpgnuJl2JgzleFCI_dTKqOGZEUVUUZ3kVpaSyr90xx5bjN6j__rA/exec';
 var REFRESCO_MS = 5 * 60 * 1000;
 var D = null;            // respuesta completa (toda la campaña)
-var F = { desde:'', hasta:'', ciudad:'', cadena:'', pdv:'', asesor:'' };
-var VISTA = 'resumen', FOTO_TIPO = 'ejecucion', FOTO_N = 24, VIS_Q = '', VIS_N = 150;
+var F = { desde:'', hasta:'', ciudad:'', cadena:'', pdv:'', asesor:'', tipo:'' };
+var VISTA = 'resumen', FOTO_TIPO = 'ejecucion', FOTO_PAG = 0, FOTO_POR_PAG = 12, VIS_Q = '', VIS_N = 150;
 var ORDEN = {};          // orden de cada tabla {id:{k,asc}}
 
 // ---------- utilidades ----------
@@ -240,6 +247,15 @@ function cadenaDe(v){
   var c = v.ejec && v.ejec.cadena; return c || 'Otra';
 }
 function claveAsesor(v){ return v.documento || v.asesor; }
+// Tipo de jornada: los días sin ventas son, por orden de trabajo, días de ejecución (mercadeo), no fallas de venta.
+function tipoJornada(v){
+  var m = v.modulos || [];
+  if (m.indexOf('ventas') >= 0 || m.indexOf('degustaciones') >= 0) return 'Impulso y ventas';
+  if (m.indexOf('ejecucion') >= 0 || (v.ejec && v.ejec.hecho)) return 'Ejecución (mercadeo)';
+  return 'Solo ingreso/salida';
+}
+var TIPOS = ['Impulso y ventas', 'Ejecución (mercadeo)', 'Solo ingreso/salida'];
+function baseRefs(v){ return Math.max(v.ejec.revisadas || 0, v.ejec.novedades.length); }
 function horasMin(m){ if (m == null) return '—'; var h = Math.floor(m / 60), mm = m % 60; return h + ' h ' + (mm < 10 ? '0' : '') + mm; }
 function estadoNov(e){ e = String(e || ''); if (/^Agotado/.test(e)) return 'agotado'; if (/^Sin precio/.test(e)) return 'sinprecio'; if (/^En bodega/.test(e)) return 'bodega'; if (/^No lleg/.test(e)) return 'nollego'; return 'otro'; }
 var NOV_TXT = { agotado:'Agotado', sinprecio:'Sin precio', bodega:'En bodega', nollego:'No llegó al punto', otro:'Otra novedad' };
@@ -252,7 +268,7 @@ function cargar(){
     .then(function(r){ return r.json(); })
     .then(function(d){
       if (!d || !d.success) throw new Error((d && d.error) || 'Respuesta inválida');
-      d.visitas.forEach(function(v){ v.cadena = cadenaDe(v); });
+      d.visitas.forEach(function(v){ v.cadena = cadenaDe(v); v.tipo = tipoJornada(v); });
       D = d;
       try { localStorage.setItem('meico_trade_cache', JSON.stringify(d)); } catch (e) {}
       $('act').innerHTML = 'Actualizado ' + new Date().toLocaleTimeString('es-CO', { hour:'numeric', minute:'2-digit' }) + '<br>' + n(d.visitas.length) + ' visitas en la campaña';
@@ -278,6 +294,7 @@ function filtradas(sin){
     if (F.cadena && !sin.cadena && v.cadena !== F.cadena) return false;
     if (F.pdv && !sin.pdv && v.pdv !== F.pdv) return false;
     if (F.asesor && !sin.asesor && claveAsesor(v) !== F.asesor) return false;
+    if (F.tipo && v.tipo !== F.tipo) return false;
     return true;
   });
 }
@@ -294,7 +311,8 @@ function llenarOpciones(){
   opciones($('fAsesor'), uniq(base.filter(function(v){ return (!F.ciudad || v.ciudad === F.ciudad) && (!F.pdv || v.pdv === F.pdv); }).map(function(v){ return { v:claveAsesor(v), t:v.asesor }; })), F.asesor, 'Todos');
   $('fDesde').value = F.desde; $('fHasta').value = F.hasta;
   $('fDesde').min = $('fHasta').min = D.primerDia; $('fDesde').max = $('fHasta').max = D.hoy;
-  $('limpiar').hidden = !(F.ciudad || F.cadena || F.pdv || F.asesor);
+  $('fTipo').value = F.tipo;
+  $('limpiar').hidden = !(F.ciudad || F.cadena || F.pdv || F.asesor || F.tipo);
 }
 
 // ---------- agregados ----------
@@ -302,7 +320,7 @@ function agregar(vs, claveFn){
   var m = {};
   vs.forEach(function(v){
     var k = claveFn(v); if (!k) return;
-    var g = m[k] = m[k] || { clave:k, visitas:0, pdvs:{}, asesores:{}, dias:{}, unidades:0, botellas:0, impactos:0, obsequios:0, encuestas:0, conVenta:0, respVenta:0, conDeg:0, ejec:0, ejecOk:0, agotados:0, sinPrecio:0, bodega:0, noLlego:0, exhib:0, compet:0, minutos:0, conMin:0, fotos:0, ciudad:v.ciudad, cadena:v.cadena, nombre:v.asesor, documento:v.documento, ultima:'' };
+    var g = m[k] = m[k] || { clave:k, visitas:0, pdvs:{}, asesores:{}, dias:{}, unidades:0, botellas:0, impactos:0, obsequios:0, encuestas:0, conVenta:0, respVenta:0, conDeg:0, ejec:0, ejecOk:0, agotados:0, sinPrecio:0, bodega:0, noLlego:0, exhib:0, compet:0, minutos:0, conMin:0, fotos:0, fotos3:0, impulso:0, soloEjec:0, soloIO:0, refs:0, linealResp:0, linealSi:0, caras:0, conCaras:0, pacSi:0, ciudad:v.ciudad, cadena:v.cadena, nombre:v.asesor, documento:v.documento, ultima:'' };
     g.visitas++; g.pdvs[v.pdv] = 1; g.asesores[claveAsesor(v)] = v.asesor; g.dias[v.dia] = 1;
     g.unidades += v.unidades; g.botellas += v.botellas; g.impactos += v.impactos; g.obsequios += v.obsequiosTotal; g.encuestas += v.voz.length;
     if (v.venta) { g.respVenta++; if (v.venta === 'Si') g.conVenta++; }
@@ -311,14 +329,32 @@ function agregar(vs, claveFn){
     v.ejec.novedades.forEach(function(x){ var e = estadoNov(x.estado); if (e === 'agotado') g.agotados++; else if (e === 'sinprecio') g.sinPrecio++; else if (e === 'bodega') g.bodega++; else if (e === 'nollego') g.noLlego++; });
     g.exhib += v.ejec.pac.length; if (v.competencia === 'Si') g.compet++;
     if (v.minutos != null) { g.minutos += v.minutos; g.conMin++; }
-    g.fotos += v.ejec.fotosExito.length;
+    g.fotos += v.ejec.fotosExito.length; if (v.ejec.fotosExito.length >= 3) g.fotos3++;
     if (v.ingreso > g.ultima) g.ultima = v.ingreso;
+    if (v.tipo === TIPOS[0]) g.impulso++; else if (v.tipo === TIPOS[1]) g.soloEjec++; else g.soloIO++;
+    if (v.ejec.hecho) {
+      g.refs += baseRefs(v);
+      if (v.ejec.lineal) { g.linealResp++; if (v.ejec.lineal === 'Si') g.linealSi++; }
+      if (v.ejec.caras != null && !isNaN(v.ejec.caras)) { g.caras += v.ejec.caras; g.conCaras++; }
+      if (v.ejec.pacHay === 'Si') g.pacSi++;
+    }
   });
   return Object.keys(m).map(function(k){
     var g = m[k];
     g.nPdv = Object.keys(g.pdvs).length; g.nAsesores = Object.keys(g.asesores).length; g.nDias = Object.keys(g.dias).length;
     g.conversion = pct(g.conVenta, g.respVenta); g.ejecPct = pct(g.ejecOk, g.ejec); g.competPct = pct(g.compet, g.visitas);
     g.jornada = g.conMin ? Math.round(g.minutos / g.conMin) : null;
+    // Indicadores de góndola (sobre las referencias revisadas en Ejecución)
+    g.dispPct = g.refs ? Math.max(0, Math.round((g.refs - g.agotados - g.noLlego) / g.refs * 100)) : null;
+    g.agotPct = g.refs ? Math.round(g.agotados / g.refs * 100) : null;
+    g.precioPct = g.refs ? Math.max(0, Math.round((g.refs - g.sinPrecio) / g.refs * 100)) : null;
+    g.linealPct = g.linealResp ? pct(g.linealSi, g.linealResp) : null;
+    g.carasProm = g.conCaras ? Math.round(g.caras / g.conCaras * 10) / 10 : null;
+    g.pacPct = g.ejec ? pct(g.pacSi, g.ejec) : null;
+    g.fotosPct = g.ejec ? pct(g.fotos3, g.ejec) : null;
+    // Ventas: solo sobre jornadas de impulso (los días de ejecución no se cuentan como "sin venta")
+    g.undImpulso = g.impulso ? Math.round(g.unidades / g.impulso * 10) / 10 : null;
+    g.impImpulso = g.impulso ? Math.round(g.impactos / g.impulso) : null;
     return g;
   });
 }
@@ -342,14 +378,36 @@ function barras(lista, opt){
   }).join('');
   return '<div class="hb" id="' + id + '">' + filas + '</div>' + (lista.length > tope ? '<button class="mas" onclick="verTodas(\'' + id + '\',this)">Ver las ' + lista.length + ' ▾</button>' : '');
 }
-function verTodas(id, b){ document.querySelectorAll('#' + id + ' .fila').forEach(function(f){ f.style.display = ''; }); b.remove(); }
-function columnas(lista, unidad){
+function barrasDobles(lista, na, nb){
   if (!lista.length) return '<div class="vacio">Sin datos</div>';
-  var max = Math.max.apply(null, lista.map(function(x){ return x.n; })) || 1;
-  var pocas = lista.length <= 14;
+  var max = Math.max.apply(null, lista.map(function(x){ return x.a + x.b; })) || 1;
+  var ley = '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:var(--ink2)"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--vino);margin-right:5px;vertical-align:-1px"></i>' + na + '</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--oro);margin-right:5px;vertical-align:-1px"></i>' + nb + '</span></div>';
+  return ley + '<div class="hb">' + lista.map(function(x){
+    return '<div class="fila" data-tip="' + esc('<b>' + x.k + '</b><br>' + na + ': ' + x.a + '<br>' + nb + ': ' + x.b) + '"><div class="n">' + esc(x.k) + '</div><div class="t" style="display:flex;gap:2px"><i style="width:' + (x.a / max * 100) + '%;border-radius:0"></i><i style="width:' + (x.b / max * 100) + '%;background:var(--oro)"></i></div><div class="val num">' + x.a + ' / ' + x.b + '</div></div>';
+  }).join('') + '</div>';
+}
+function verTodas(id, b){ document.querySelectorAll('#' + id + ' .fila').forEach(function(f){ f.style.display = ''; }); b.remove(); }
+function ejeX(lista){ var pocas = lista.length <= 14; return '<div class="ejex">' + lista.map(function(x, i){ return '<span>' + (pocas || i % Math.ceil(lista.length / 10) === 0 ? fechaCorta(x.k) : '') + '</span>'; }).join('') + '</div>'; }
+function columnas(lista, unidad, maxFijo, sufijo){
+  if (!lista.length) return '<div class="vacio">Sin datos</div>';
+  var max = maxFijo || Math.max.apply(null, lista.map(function(x){ return x.n; })) || 1;
+  var pocas = lista.length <= 14; sufijo = sufijo || '';
   return '<div class="cols">' + lista.map(function(x){
-    return '<div class="c" data-tip="' + esc('<b>' + fechaLarga(x.k) + '</b><br>' + n(x.n) + ' ' + unidad) + '">' + (pocas ? '<b style="bottom:calc(' + (x.n / max * 100) + '% + 2px)">' + n(x.n) + '</b>' : '') + '<i style="height:' + (x.n / max * 100) + '%"></i></div>';
-  }).join('') + '</div><div class="ejex">' + lista.map(function(x, i){ return '<span>' + (pocas || i % Math.ceil(lista.length / 10) === 0 ? fechaCorta(x.k) : '') + '</span>'; }).join('') + '</div>';
+    return '<div class="c" data-tip="' + esc('<b>' + fechaLarga(x.k) + '</b><br>' + n(x.n) + sufijo + ' ' + unidad) + '">' + (pocas ? '<b style="bottom:calc(' + (x.n / max * 100) + '% + 2px)">' + n(x.n) + sufijo + '</b>' : '') + '<i style="height:' + (x.n / max * 100) + '%"></i></div>';
+  }).join('') + '</div>' + ejeX(lista);
+}
+// Columnas apiladas (2-3 tipos) con leyenda: identidad nunca solo por color (leyenda + tooltip con nombres)
+var COL_TIPO = ['var(--vino)', 'var(--oro)', '#B9A9AE'];
+function apiladas(lista, nombres, unidad){
+  if (!lista.length) return '<div class="vacio">Sin datos</div>';
+  var max = Math.max.apply(null, lista.map(function(x){ return x.partes.reduce(function(s, p){ return s + p; }, 0); })) || 1;
+  var ley = '<div style="display:flex;gap:14px;flex-wrap:wrap;margin:-4px 0 4px;font-size:12px;color:var(--ink2)">' + nombres.map(function(nm, i){ return '<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + COL_TIPO[i] + ';margin-right:5px;vertical-align:-1px"></i>' + nm + '</span>'; }).join('') + '</div>';
+  return ley + '<div class="cols">' + lista.map(function(x){
+    var tot = x.partes.reduce(function(s, p){ return s + p; }, 0);
+    var tip = '<b>' + fechaLarga(x.k) + '</b> · ' + tot + ' ' + unidad + '<br>' + nombres.map(function(nm, i){ return nm + ': ' + x.partes[i]; }).join('<br>');
+    var seg = x.partes.map(function(p, i){ return p ? '<i style="width:100%;min-height:0;height:' + (p / max * 100) + '%;background:' + COL_TIPO[i] + ';border-radius:0;border-top:2px solid #fff"></i>' : ''; }).reverse().join('');
+    return '<div class="c" data-tip="' + esc(tip) + '"><b style="bottom:calc(' + (tot / max * 100) + '% + 2px)">' + tot + '</b><div style="display:flex;flex-direction:column;justify-content:flex-end;height:100%;width:min(36px,70%);border-radius:4px 4px 0 0;overflow:hidden">' + seg.replace(/width:min\(36px,70%\);/g, '') + '</div></div>';
+  }).join('') + '</div>' + ejeX(lista);
 }
 function tabla(id, cols, filas, opt){
   opt = opt || {};
@@ -370,8 +428,10 @@ function tabla(id, cols, filas, opt){
 function ordenar(id, k){ var o = ORDEN[id]; ORDEN[id] = { k:k, asc: o && o.k === k ? !o.asc : false }; pintar(); }
 
 // ---------- vistas ----------
+var _firmaF = '';
 function pintar(){
   if (!D) return;
+  var firma = JSON.stringify(F); if (firma !== _firmaF) { _firmaF = firma; FOTO_PAG = 0; }
   $('contenido').innerHTML = '';
   var vs = filtradas();
   var fn = { resumen:vResumen, ciudades:vCiudades, ventas:vVentas, ejecucion:vEjecucion, fotos:vFotos, competencia:vCompetencia, consumidor:vConsumidor, equipo:vEquipo, visitas:vVisitas }[VISTA];
@@ -385,28 +445,40 @@ function vResumen(vs){
   var visit = {}; vs.forEach(function(v){ visit[norm(v.pdv)] = 1; });
   var cubiertos = Object.keys(U).filter(function(k){ return visit[k]; }).length;
   var cerradas = vs.filter(function(v){ return v.estado === 'cerrada'; }).length;
-  var ejec3 = vs.filter(function(v){ return v.ejec.fotosExito.length >= 3; }).length;
-  var h = '<div class="kpis">' +
+  var pc = function(x){ return x == null ? '—' : x + '<small>%</small>'; };
+  var ingProm = (function(){ var m = vs.filter(function(v){ return v.ingreso; }).map(function(v){ var d = new Date(new Date(v.ingreso).getTime() - 5 * 3600000); return d.getUTCHours() * 60 + d.getUTCMinutes(); }); if (!m.length) return '—'; var a = Math.round(m.reduce(function(s, x){ return s + x; }, 0) / m.length); var h = Math.floor(a / 60), mi = a % 60; return (h > 12 ? h - 12 : h) + ':' + (mi < 10 ? '0' : '') + mi + (h >= 12 ? ' p. m.' : ' a. m.'); })();
+  var h = '<h2 class="sec-t">Cobertura y jornada</h2><div class="kpis">' +
     kpi('Visitas', n(vs.length), cerradas + ' cerradas · ' + (vs.length - cerradas) + ' abiertas', { hero:true }) +
     kpi('Cobertura de PDV', (uN ? pct(cubiertos, uN) : 0) + '<small>%</small>', n(t.nPdv || 0) + ' PDV visitados de ' + n(uN) + ' parametrizados', { barra: uN ? pct(cubiertos, uN) : 0 }) +
     kpi('Asesores activos', n(t.nAsesores || 0), n(t.nDias || 0) + ' días con gestión') +
-    kpi('Unidades vendidas', n(t.unidades || 0), (vs.length ? (t.unidades / vs.length).toFixed(1) : 0) + ' por visita') +
-    kpi('Conversión', (t.conversion || 0) + '<small>%</small>', n(t.conVenta || 0) + ' de ' + n(t.respVenta || 0) + ' visitas con venta', { barra: t.conversion || 0 }) +
-    kpi('Botellas degustadas', n(t.botellas || 0), n(t.conDeg || 0) + ' visitas con degustación') +
-    kpi('Impactos', n(t.impactos || 0), 'personas abordadas') +
+    kpi('Jornadas de impulso', n(t.impulso || 0), 'con ventas y/o degustación') +
+    kpi('Jornadas de ejecución', n(t.soloEjec || 0), 'mercadeo por orden de trabajo') +
+    kpi('Jornada promedio', horasMin(t.jornada), 'ingreso promedio ' + ingProm) +
+    '</div>';
+  h += '<h2 class="sec-t">Ventas e impulso <small style="font-family:Inter;font-size:12px;color:var(--ink2);font-weight:500">· solo jornadas de impulso</small></h2><div class="kpis">' +
+    kpi('Unidades vendidas', n(t.unidades || 0), (t.undImpulso == null ? '—' : t.undImpulso) + ' por jornada de impulso', { hero:true }) +
+    kpi('Conversión', (t.conversion || 0) + '<small>%</small>', n(t.conVenta || 0) + ' de ' + n(t.respVenta || 0) + ' jornadas con venta', { barra: t.conversion || 0 }) +
+    kpi('Impactos', n(t.impactos || 0), (t.impImpulso == null ? '—' : t.impImpulso) + ' por jornada de impulso') +
+    kpi('Botellas degustadas', n(t.botellas || 0), n(t.conDeg || 0) + ' jornadas con degustación') +
     kpi('Obsequios', n(t.obsequios || 0), 'entregados') +
     kpi('Encuestas', n(t.encuestas || 0), 'voz del consumidor') +
-    kpi('Ejecución en orden', (t.ejecPct || 0) + '<small>%</small>', n(t.ejecOk || 0) + ' de ' + n(t.ejec || 0) + ' visitas sin novedad', { barra: t.ejecPct || 0 }) +
-    kpi('Agotados en góndola', n(t.agotados || 0), n(t.noLlego || 0) + ' no llegó al punto · ' + n(t.sinPrecio || 0) + ' sin precio · ' + n(t.bodega || 0) + ' en bodega') +
-    kpi('Fotos de ejecución', n(t.fotos || 0), ejec3 + ' visitas con las 3 fotos') +
-    kpi('Exhibiciones adicionales', n(t.exhib || 0), 'reportadas') +
+    '</div>';
+  h += '<h2 class="sec-t">Ejecución en góndola</h2><div class="kpis">' +
+    kpi('Disponibilidad en góndola', pc(t.dispPct), 'referencias presentes de ' + n(t.refs || 0) + ' revisadas', { hero:true }) +
+    kpi('Agotados', n(t.agotados || 0), (t.agotPct == null ? '—' : t.agotPct + '%') + ' de lo revisado · ' + n(t.noLlego || 0) + ' no llegó al punto') +
+    kpi('Precio marcado', pc(t.precioPct), n(t.sinPrecio || 0) + ' referencias sin precio', { barra: t.precioPct }) +
+    kpi('Lineal ordenado', pc(t.linealPct), 'de las visitas con ejecución', { barra: t.linealPct }) +
+    kpi('Caras promedio', t.carasProm == null ? '—' : t.carasProm, 'en el lineal') +
+    kpi('Exhibición adicional', pc(t.pacPct), n(t.exhib || 0) + ' exhibiciones reportadas', { barra: t.pacPct }) +
+    kpi('Ejecución sin novedad', pc(t.ejec ? t.ejecPct : null), n(t.ejecOk || 0) + ' de ' + n(t.ejec || 0) + ' visitas', { barra: t.ejecPct }) +
+    kpi('Cumplimiento de fotos', pc(t.fotosPct), n(t.fotos || 0) + ' fotos · ' + n(t.fotos3 || 0) + ' visitas con las 3', { barra: t.fotosPct }) +
     kpi('Competencia activa', (t.competPct || 0) + '<small>%</small>', n(t.compet || 0) + ' visitas con actividad') +
-    kpi('Jornada promedio', horasMin(t.jornada), 'del ingreso a la salida') +
     '</div>';
   var porDia = agregar(vs, function(v){ return v.dia; }).sort(function(a, b){ return a.clave < b.clave ? -1 : 1; });
   h += '<div class="grid g2" style="margin-top:14px">' +
-    '<div class="card"><h3>Visitas por día</h3><div class="sub">Gestiones con ingreso ese día</div>' + columnas(porDia.map(function(g){ return { k:g.clave, n:g.visitas }; }), 'visitas') + '</div>' +
+    '<div class="card"><h3>Jornadas por día y tipo</h3><div class="sub">Los días sin ventas son jornadas de ejecución (mercadeo) por orden de trabajo</div>' + apiladas(porDia.map(function(g){ return { k:g.clave, partes:[g.impulso, g.soloEjec, g.soloIO] }; }), ['Impulso y ventas', 'Ejecución (mercadeo)', 'Solo ingreso/salida'], 'jornadas') + '</div>' +
     '<div class="card"><h3>Unidades vendidas por día</h3><div class="sub">Suma de unidades reportadas en Ventas</div>' + columnas(porDia.map(function(g){ return { k:g.clave, n:g.unidades }; }), 'unidades') + '</div>' +
+    '<div class="card"><h3>Disponibilidad en góndola por día</h3><div class="sub">% de referencias revisadas que estaban en el lineal</div>' + columnas(porDia.filter(function(g){ return g.dispPct != null; }).map(function(g){ return { k:g.clave, n:g.dispPct }; }), '% disponible', 100, '%') + '</div>' +
     '<div class="card"><h3>Visitas por ciudad</h3><div class="sub">Toca una ciudad en la pestaña Ciudades para filtrar</div>' + barras(agregar(vs, function(v){ return v.ciudad; }).map(function(g){ return { k:g.clave, n:g.visitas }; }).sort(function(a, b){ return b.n - a.n; }), { unidad:'visitas', total:vs.length }) + '</div>' +
     '<div class="card"><h3>Top vinos vendidos</h3><div class="sub">Unidades</div>' + barras(contar(vs, function(v){ return v.productos.map(function(p){ return { k:p.producto, n:p.cantidad }; }); }), { unidad:'unidades', tope:8 }) + '</div>' +
     '</div>';
@@ -421,28 +493,35 @@ function vCiudades(vs){
     { t:'Ciudad', k:'clave', f:function(x){ return '<b>' + esc(x.clave) + '</b>'; } },
     { t:'Visitas', k:'visitas', r:1, barra:1 }, { t:'PDV', k:'nPdv', r:1 },
     { t:'Cobertura', k:'cobertura', r:1, f:function(x){ return x.cobertura == null ? '—' : x.cobertura + '% <small style="color:var(--ink2)">de ' + x.universo + '</small>'; } },
-    { t:'Asesores', k:'nAsesores', r:1 }, { t:'Unidades', k:'unidades', r:1, barra:1 },
+    { t:'Asesores', k:'nAsesores', r:1 }, { t:'J. impulso', k:'impulso', r:1 }, { t:'J. ejecución', k:'soloEjec', r:1 },
+    { t:'Unidades', k:'unidades', r:1, barra:1 }, { t:'Und./j. impulso', k:'undImpulso', r:1, f:function(x){ return x.undImpulso == null ? '—' : x.undImpulso; } },
     { t:'Conversión', k:'conversion', r:1, f:function(x){ return x.conversion + '%'; } },
     { t:'Botellas deg.', k:'botellas', r:1 }, { t:'Impactos', k:'impactos', r:1 }, { t:'Obsequios', k:'obsequios', r:1 }, { t:'Encuestas', k:'encuestas', r:1 },
-    { t:'Ejec. en orden', k:'ejecPct', r:1, f:function(x){ return x.ejec ? x.ejecPct + '%' : '—'; } },
+    { t:'Disponib. góndola', k:'dispPct', r:1, f:function(x){ return x.dispPct == null ? '—' : x.dispPct + '%'; } },
+    { t:'Precio marcado', k:'precioPct', r:1, f:function(x){ return x.precioPct == null ? '—' : x.precioPct + '%'; } },
+    { t:'Lineal ordenado', k:'linealPct', r:1, f:function(x){ return x.linealPct == null ? '—' : x.linealPct + '%'; } },
+    { t:'Ejec. sin novedad', k:'ejecPct', r:1, f:function(x){ return x.ejec ? x.ejecPct + '%' : '—'; } },
     { t:'Agotados', k:'agotados', r:1, f:function(x){ return x.agotados ? '<span class="chip err">' + x.agotados + '</span>' : '0'; } },
     { t:'Sin precio', k:'sinPrecio', r:1, f:function(x){ return x.sinPrecio ? '<span class="chip warn">' + x.sinPrecio + '</span>' : '0'; } },
     { t:'Fotos ejec.', k:'fotos', r:1 }, { t:'Competencia', k:'competPct', r:1, f:function(x){ return x.competPct + '%'; } },
     { t:'Jornada prom.', k:'jornada', r:1, f:function(x){ return horasMin(x.jornada); } }
   ];
-  var pie = t ? { clave:'Total', visitas:n(t.visitas), nPdv:n(t.nPdv), nAsesores:n(t.nAsesores), unidades:n(t.unidades), conversion:t.conversion + '%', botellas:n(t.botellas), impactos:n(t.impactos), obsequios:n(t.obsequios), encuestas:n(t.encuestas), ejecPct:t.ejecPct + '%', agotados:n(t.agotados), sinPrecio:n(t.sinPrecio), fotos:n(t.fotos), competPct:t.competPct + '%', jornada:horasMin(t.jornada) } : null;
+  var pie = t ? { clave:'Total', visitas:n(t.visitas), nPdv:n(t.nPdv), nAsesores:n(t.nAsesores), impulso:n(t.impulso), soloEjec:n(t.soloEjec), undImpulso:t.undImpulso == null ? '—' : t.undImpulso, dispPct:t.dispPct == null ? '—' : t.dispPct + '%', precioPct:t.precioPct == null ? '—' : t.precioPct + '%', linealPct:t.linealPct == null ? '—' : t.linealPct + '%', unidades:n(t.unidades), conversion:t.conversion + '%', botellas:n(t.botellas), impactos:n(t.impactos), obsequios:n(t.obsequios), encuestas:n(t.encuestas), ejecPct:t.ejecPct + '%', agotados:n(t.agotados), sinPrecio:n(t.sinPrecio), fotos:n(t.fotos), competPct:t.competPct + '%', jornada:horasMin(t.jornada) } : null;
   var h = '<h2 class="sec-t">Gestión por ciudad</h2><p class="nota" style="margin:-4px 0 10px">Toca una ciudad para filtrar todo el dashboard. Toca un encabezado para ordenar.</p>' +
     tabla('ciudades', cols, g, { orden:'visitas', pie:pie, click:function(x){ return 'filtrar(\'ciudad\',' + JSON.stringify(x.clave).replace(/"/g, '&quot;') + ')'; } });
   h += '<div class="grid g3" style="margin-top:14px">' +
     '<div class="card"><h3>Unidades por ciudad</h3>' + barras(g.map(function(x){ return { k:x.clave, n:x.unidades }; }).sort(function(a, b){ return b.n - a.n; }), { unidad:'unidades' }) + '</div>' +
     '<div class="card"><h3>Impactos por ciudad</h3>' + barras(g.map(function(x){ return { k:x.clave, n:x.impactos }; }).sort(function(a, b){ return b.n - a.n; }), { unidad:'impactos' }) + '</div>' +
+    '<div class="card"><h3>Disponibilidad en góndola por ciudad</h3><div class="sub">% de referencias revisadas presentes en el lineal</div>' + barras(g.filter(function(x){ return x.dispPct != null; }).map(function(x){ return { k:x.clave, n:x.dispPct }; }).sort(function(a, b){ return b.n - a.n; }), { unidad:'% disponible', sufijo:'%' }) + '</div>' +
+    '<div class="card"><h3>Jornadas de impulso vs. ejecución</h3><div class="sub">Por ciudad</div>' + barrasDobles(g.map(function(x){ return { k:x.clave, a:x.impulso, b:x.soloEjec }; }).sort(function(p, q){ return (q.a + q.b) - (p.a + p.b); }), 'Impulso y ventas', 'Ejecución (mercadeo)') + '</div>' +
     '<div class="card"><h3>Agotados por ciudad</h3><div class="sub">Referencias reportadas como agotadas en Ejecución</div>' + barras(g.map(function(x){ return { k:x.clave, n:x.agotados }; }).filter(function(x){ return x.n; }).sort(function(a, b){ return b.n - a.n; }), { unidad:'agotados' }) + '</div>' +
     '</div>';
   var cad = agregar(vs, function(v){ return v.cadena; });
   h += '<h2 class="sec-t">Por cadena</h2>' + tabla('cadenas', [
     { t:'Cadena', k:'clave', f:function(x){ return '<b>' + esc(x.clave) + '</b>'; } }, { t:'Visitas', k:'visitas', r:1, barra:1 }, { t:'PDV', k:'nPdv', r:1 }, { t:'Unidades', k:'unidades', r:1 },
     { t:'Conversión', k:'conversion', r:1, f:function(x){ return x.conversion + '%'; } }, { t:'Botellas deg.', k:'botellas', r:1 }, { t:'Impactos', k:'impactos', r:1 },
-    { t:'Ejec. en orden', k:'ejecPct', r:1, f:function(x){ return x.ejec ? x.ejecPct + '%' : '—'; } }, { t:'Agotados', k:'agotados', r:1 }, { t:'Exhibiciones', k:'exhib', r:1 }
+    { t:'Disponib. góndola', k:'dispPct', r:1, f:function(x){ return x.dispPct == null ? '—' : x.dispPct + '%'; } }, { t:'Precio marcado', k:'precioPct', r:1, f:function(x){ return x.precioPct == null ? '—' : x.precioPct + '%'; } },
+    { t:'Ejec. sin novedad', k:'ejecPct', r:1, f:function(x){ return x.ejec ? x.ejecPct + '%' : '—'; } }, { t:'Agotados', k:'agotados', r:1 }, { t:'Exhibiciones', k:'exhib', r:1 }
   ], cad, { orden:'visitas', click:function(x){ return 'filtrar(\'cadena\',' + JSON.stringify(x.clave).replace(/"/g, '&quot;') + ')'; } });
   return h;
 }
@@ -455,7 +534,8 @@ function vVentas(vs){
   var obs = contar(vs, function(v){ return v.obsequios.map(function(p){ return { k:p.producto, n:p.cantidad }; }); }).filter(function(x){ return x.n; });
   var totU = ventas.reduce(function(s, x){ return s + x.n; }, 0), totB = deg.reduce(function(s, x){ return s + x.n; }, 0);
   var t = agregar(vs, function(){ return 't'; })[0] || {};
-  var h = '<div class="kpis">' + kpi('Unidades vendidas', n(totU), ventas.length + ' referencias distintas', { hero:true }) + kpi('Conversión', (t.conversion || 0) + '<small>%</small>', n(t.conVenta || 0) + ' visitas con venta', { barra:t.conversion || 0 }) +
+  var h = '<p class="nota" style="margin:0 0 10px">Ventas y conversión se miden solo sobre las <b>' + n(t.impulso || 0) + ' jornadas de impulso</b>. Las ' + n(t.soloEjec || 0) + ' jornadas de ejecución (mercadeo por orden de trabajo) no cuentan como “sin venta”.</p>' +
+    '<div class="kpis">' + kpi('Unidades vendidas', n(totU), ventas.length + ' referencias · ' + (t.undImpulso == null ? '—' : t.undImpulso) + ' por jornada de impulso', { hero:true }) + kpi('Conversión', (t.conversion || 0) + '<small>%</small>', n(t.conVenta || 0) + ' de ' + n(t.respVenta || 0) + ' jornadas con venta', { barra:t.conversion || 0 }) +
     kpi('Botellas degustadas', n(totB), n(t.conDeg || 0) + ' visitas con degustación') + kpi('Impactos', n(t.impactos || 0), (t.botellas ? (t.impactos / t.botellas).toFixed(1) : '—') + ' impactos por botella') +
     kpi('Obsequios entregados', n(t.obsequios || 0), '') + '</div>';
   h += '<div class="grid g2" style="margin-top:14px">' +
@@ -477,7 +557,9 @@ function vEjecucion(vs){
   var lineal = con.filter(function(v){ return v.ejec.lineal; }), linealSi = lineal.filter(function(v){ return v.ejec.lineal === 'Si'; }).length;
   var pacSi = con.filter(function(v){ return v.ejec.pacHay === 'Si'; }).length;
   var h = '<div class="kpis">' +
-    kpi('Visitas con ejecución', n(con.length), pct(con.length, vs.length) + '% de las visitas', { hero:true }) +
+    kpi('Visitas con ejecución', n(con.length), pct(con.length, vs.length) + '% de las visitas · ' + n(t.soloEjec || 0) + ' jornadas solo de ejecución', { hero:true }) +
+    kpi('Disponibilidad en góndola', t.dispPct == null ? '—' : t.dispPct + '<small>%</small>', 'referencias presentes de lo revisado', { barra:t.dispPct }) +
+    kpi('Precio marcado', t.precioPct == null ? '—' : t.precioPct + '<small>%</small>', 'de lo revisado', { barra:t.precioPct }) +
     kpi('Ejecución en orden', (t.ejecPct || 0) + '<small>%</small>', n(t.ejecOk || 0) + ' visitas sin novedades', { barra:t.ejecPct || 0 }) +
     kpi('Referencias revisadas', n(revisadas), con.length ? Math.round(revisadas / con.length) + ' por visita' : '') +
     kpi('Agotados en góndola', n(t.agotados || 0), 'referencias-PDV') + kpi('No llegó al punto', n(t.noLlego || 0), 'referencias-PDV') + kpi('Sin precio', n(t.sinPrecio || 0), 'referencias-PDV') + kpi('En bodega sin surtir', n(t.bodega || 0), 'referencias-PDV') +
@@ -503,6 +585,8 @@ function vEjecucion(vs){
     '<div class="card"><h3>Exhibiciones adicionales por tipo</h3>' + barras(pacTipos, { unidad:'exhibiciones' }) + '</div>' +
     '<div class="card"><h3>Estado de las exhibiciones</h3>' + barras(pacEst, { unidad:'exhibiciones' }) + '</div>' +
     '<div class="card"><h3>Por qué no hay exhibición adicional</h3>' + barras(noPac, { unidad:'visitas' }) + '</div>' +
+    '<div class="card"><h3>Disponibilidad en góndola por cadena</h3><div class="sub">% de referencias revisadas presentes en el lineal</div>' + barras(agregar(con, function(v){ return v.cadena; }).filter(function(g){ return g.dispPct != null; }).map(function(g){ return { k:g.clave, n:g.dispPct }; }).sort(function(a, b){ return b.n - a.n; }), { unidad:'% disponible', sufijo:'%' }) + '</div>' +
+    '<div class="card"><h3>Disponibilidad en góndola por ciudad</h3>' + barras(agregar(con, function(v){ return v.ciudad; }).filter(function(g){ return g.dispPct != null; }).map(function(g){ return { k:g.clave, n:g.dispPct }; }).sort(function(a, b){ return b.n - a.n; }), { unidad:'% disponible', sufijo:'%' }) + '</div>' +
     '<div class="card"><h3>Ejecución en orden por cadena</h3><div class="sub">% de visitas sin novedades</div>' + barras(porCad, { unidad:'%', sufijo:'%' }) + '</div>' +
     '<div class="card"><h3>Ejecución en orden por ciudad</h3><div class="sub">% de visitas sin novedades</div>' + barras(agregar(con, function(v){ return v.ciudad; }).map(function(g){ return { k:g.clave, n:g.ejecPct }; }).sort(function(a, b){ return b.n - a.n; }), { unidad:'%', sufijo:'%' }) + '</div>' +
     '<div class="card"><h3>Observaciones de ejecución</h3><div class="sub">Las más recientes</div>' + (con.filter(function(v){ return v.ejec.obs; }).slice(0, 12).map(function(v){ return '<div class="coment">' + esc(v.ejec.obs) + '<small>' + esc(v.pdv) + ' · ' + esc(v.asesor) + ' · ' + fechaCorta(v.dia) + '</small></div>'; }).join('') || '<div class="vacio">Sin observaciones</div>') + '</div>' +
@@ -510,6 +594,16 @@ function vEjecucion(vs){
   return h;
 }
 
+// Paginador de la galería (números + anterior/siguiente)
+function paginador(paginas, total, ini){
+  if (paginas <= 1) return '';
+  var b = function(i, txt, on, dis){ return '<button class="pg' + (on ? ' on' : '') + '"' + (dis ? ' disabled' : '') + ' onclick="irPagina(' + i + ')">' + txt + '</button>'; };
+  var nums = [], ult = -1;
+  for (var i = 0; i < paginas; i++) { if (i === 0 || i === paginas - 1 || Math.abs(i - FOTO_PAG) <= 2) { if (ult >= 0 && i - ult > 1) nums.push('<span class="pg-sep">…</span>'); nums.push(b(i, i + 1, i === FOTO_PAG)); ult = i; } }
+  return '<div class="pager">' + b(FOTO_PAG - 1, '‹ Anterior', false, FOTO_PAG === 0) + nums.join('') + b(FOTO_PAG + 1, 'Siguiente ›', false, FOTO_PAG >= paginas - 1) +
+    '<span class="pg-info">' + (ini + 1) + '–' + Math.min(ini + FOTO_POR_PAG, total) + ' de ' + total + ' puntos</span></div>';
+}
+function irPagina(i){ FOTO_PAG = i; pintar(); var g = document.querySelector('#v-fotos .gtools'); if (g) g.scrollIntoView({ behavior:'smooth', block:'start' }); }
 // Fotos: lista plana para el visor
 var FOTOS = [];
 function vFotos(vs){
@@ -520,7 +614,7 @@ function vFotos(vs){
   var h = '<div class="kpis">' + kpi('Fotos de ejecución', n(totalFotos), 'ligadas a ' + n(vs.filter(function(v){ return v.ejec.fotosExito.length; }).length) + ' visitas', { hero:true }) +
     kpi('Visitas con las 3 fotos', n(con3), '', { barra: pct(con3, con3 + incompletas) }) + kpi('Con menos de 3 fotos', n(incompletas), 'registradas antes del cambio a 3 fotos o sin subir') + '</div>';
   h += '<div class="gtools" style="margin-top:14px"><div class="seg" id="segFotos">' +
-    ['ejecucion:Ejecución (3 fotos)', 'jornada:Ingreso y salida', 'competencia:Competencia'].map(function(x){ var p = x.split(':'); return '<button data-t="' + p[0] + '"' + (p[0] === tipo ? ' class="on"' : '') + ' onclick="FOTO_TIPO=\'' + p[0] + '\';FOTO_N=24;pintar()">' + p[1] + '</button>'; }).join('') +
+    ['ejecucion:Ejecución (3 fotos)', 'jornada:Ingreso y salida', 'competencia:Competencia'].map(function(x){ var p = x.split(':'); return '<button data-t="' + p[0] + '"' + (p[0] === tipo ? ' class="on"' : '') + ' onclick="FOTO_TIPO=\'' + p[0] + '\';FOTO_PAG=0;pintar()">' + p[1] + '</button>'; }).join('') +
     '</div><span class="nota">' + n(grupos.length) + ' visitas · toca una foto para verla en grande</span></div>';
   FOTOS = [];
   var tarjeta = function(v){
@@ -538,7 +632,10 @@ function vFotos(vs){
       '<div class="fs"' + (tipo !== 'ejecucion' ? ' style="grid-template-columns:repeat(' + Math.max(2, Math.min(3, fotos.length)) + ',1fr)"' : '') + '>' + celdas + '</div>' +
       '<div style="padding:6px 12px 10px"><button class="mas" style="margin:0" onclick="verVisita(\'' + esc(v.id) + '\')">Ver gestión completa ›</button></div></div>';
   };
-  h += grupos.length ? '<div class="gal">' + grupos.slice(0, FOTO_N).map(tarjeta).join('') + '</div>' + (grupos.length > FOTO_N ? '<div style="text-align:center;margin-top:16px"><button class="btn" onclick="FOTO_N+=24;pintar()">Ver más (' + (grupos.length - FOTO_N) + ' visitas más)</button></div>' : '') : '<div class="card"><div class="vacio">No hay fotos en este filtro</div></div>';
+  var paginas = Math.max(1, Math.ceil(grupos.length / FOTO_POR_PAG));
+  if (FOTO_PAG >= paginas) FOTO_PAG = paginas - 1; if (FOTO_PAG < 0) FOTO_PAG = 0;
+  var ini = FOTO_PAG * FOTO_POR_PAG;
+  h += grupos.length ? paginador(paginas, grupos.length, ini) + '<div class="gal">' + grupos.slice(ini, ini + FOTO_POR_PAG).map(tarjeta).join('') + '</div>' + paginador(paginas, grupos.length, ini) : '<div class="card"><div class="vacio">No hay fotos en este filtro</div></div>';
   return h;
 }
 
@@ -589,13 +686,14 @@ function vEquipo(vs){
   var h = '<h2 class="sec-t">Por punto de venta (' + pdv.length + ')</h2>' + tabla('pdv', [
     { t:'PDV', k:'clave', f:function(x){ return '<b>' + esc(x.clave) + '</b>'; } }, { t:'Ciudad', k:'ciudad' }, { t:'Cadena', k:'cadena' }, { t:'Visitas', k:'visitas', r:1, barra:1 },
     { t:'Unidades', k:'unidades', r:1 }, { t:'Conversión', k:'conversion', r:1, f:function(x){ return x.conversion + '%'; } }, { t:'Botellas', k:'botellas', r:1 }, { t:'Impactos', k:'impactos', r:1 },
-    { t:'Ejec. en orden', k:'ejecPct', r:1, f:function(x){ return x.ejec ? x.ejecPct + '%' : '—'; } }, { t:'Agotados', k:'agotados', r:1 }, { t:'Fotos', k:'fotos', r:1 },
+    { t:'Disponib. góndola', k:'dispPct', r:1, f:function(x){ return x.dispPct == null ? '—' : x.dispPct + '%'; } }, { t:'Lineal ord.', k:'linealPct', r:1, f:function(x){ return x.linealPct == null ? '—' : x.linealPct + '%'; } }, { t:'Caras', k:'carasProm', r:1, f:function(x){ return x.carasProm == null ? '—' : x.carasProm; } },
+    { t:'Ejec. sin novedad', k:'ejecPct', r:1, f:function(x){ return x.ejec ? x.ejecPct + '%' : '—'; } }, { t:'Agotados', k:'agotados', r:1 }, { t:'Fotos', k:'fotos', r:1 },
     { t:'Última visita', k:'ultima', f:function(x){ return fechaCorta(x.ultima.slice(0, 10)) + ' ' + hora(x.ultima); } }, { t:'Asesores', k:'asesoresTxt' }
   ], pdv, { orden:'visitas', click:function(x){ return 'filtrar(\'pdv\',' + JSON.stringify(x.clave).replace(/"/g, '&quot;') + ')'; } });
   h += '<h2 class="sec-t">Por asesor (' + ase.length + ')</h2>' + tabla('asesores', [
-    { t:'Asesor', k:'nombre', f:function(x){ return '<b>' + esc(x.nombre) + '</b>'; } }, { t:'Documento', k:'documento' }, { t:'Ciudad', k:'ciudad' }, { t:'Días', k:'nDias', r:1 }, { t:'Visitas', k:'visitas', r:1, barra:1 }, { t:'PDV', k:'nPdv', r:1 },
+    { t:'Asesor', k:'nombre', f:function(x){ return '<b>' + esc(x.nombre) + '</b>'; } }, { t:'Documento', k:'documento' }, { t:'Ciudad', k:'ciudad' }, { t:'Días', k:'nDias', r:1 }, { t:'Visitas', k:'visitas', r:1, barra:1 }, { t:'J. impulso', k:'impulso', r:1 }, { t:'J. ejecución', k:'soloEjec', r:1 }, { t:'PDV', k:'nPdv', r:1 },
     { t:'Unidades', k:'unidades', r:1 }, { t:'Conversión', k:'conversion', r:1, f:function(x){ return x.conversion + '%'; } }, { t:'Botellas', k:'botellas', r:1 }, { t:'Impactos', k:'impactos', r:1 },
-    { t:'Encuestas', k:'encuestas', r:1 }, { t:'Fotos ejec.', k:'fotos', r:1 }, { t:'Jornada prom.', k:'jornada', r:1, f:function(x){ return horasMin(x.jornada); } }
+    { t:'Encuestas', k:'encuestas', r:1 }, { t:'Disponib. góndola', k:'dispPct', r:1, f:function(x){ return x.dispPct == null ? '—' : x.dispPct + '%'; } }, { t:'Fotos 3/3', k:'fotosPct', r:1, f:function(x){ return x.fotosPct == null ? '—' : x.fotosPct + '%'; } }, { t:'Jornada prom.', k:'jornada', r:1, f:function(x){ return horasMin(x.jornada); } }
   ], ase, { orden:'visitas', click:function(x){ return 'filtrar(\'asesor\',' + JSON.stringify(x.clave).replace(/"/g, '&quot;') + ')'; } });
   return h;
 }
@@ -607,6 +705,7 @@ function vVisitas(vs){
     '<button class="btn" onclick="exportarCSV()">⬇ Descargar Excel (CSV)</button><span class="nota">' + n(lista.length) + ' visitas · toca una para ver todo</span></div>';
   h += tabla('visitas', [
     { t:'Fecha', k:'dia', f:function(x){ return fechaCorta(x.dia); } }, { t:'Ingreso', k:'ingreso', f:function(x){ return hora(x.ingreso); } }, { t:'Salida', k:'salida', f:function(x){ return x.salida ? hora(x.salida) : '<span class="chip warn">abierta</span>'; } },
+    { t:'Jornada', k:'tipo', f:function(x){ return x.tipo === TIPOS[0] ? '<span class="chip info">Impulso</span>' : x.tipo === TIPOS[1] ? '<span class="chip warn">Ejecución</span>' : '<span class="chip gris">Solo I/S</span>'; } },
     { t:'Ciudad', k:'ciudad' }, { t:'PDV', k:'pdv', f:function(x){ return '<b>' + esc(x.pdv) + '</b>'; } }, { t:'Asesor', k:'asesor' },
     { t:'Und.', k:'unidades', r:1 }, { t:'Bot.', k:'botellas', r:1 }, { t:'Imp.', k:'impactos', r:1 }, { t:'Enc.', k:'nEnc', r:1 },
     { t:'Ejecución', k:'nNov', f:function(x){ return !x.ejec.hecho ? '<span class="chip gris">—</span>' : x.ejec.todoOk ? '<span class="chip ok">✓ En orden</span>' : '<span class="chip err">' + x.nNov + ' novedad' + (x.nNov === 1 ? '' : 'es') + '</span>'; } },
@@ -623,7 +722,7 @@ function verVisita(id){
   var ph = function(u, tag){ if (!u) return '<div class="ph falta">' + esc(tag) + '<br>sin foto</div>'; var i = FOTOS.push({ u:u, pie: tag + ' · ' + v.pdv + ' · ' + v.asesor + ' · ' + fechaLarga(v.dia) }) - 1; return '<div class="ph" onclick="abrirVisor(' + i + ')"><img loading="lazy" src="' + esc(miniatura(u)) + '" alt="' + esc(tag) + '"><span class="tag">' + esc(tag) + '</span></div>'; };
   var li = function(arr){ return arr.length ? '<ul>' + arr.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>' : '<div class="nota">Sin datos</div>'; };
   var h = '<button class="cerrar" onclick="cerrarModal()" aria-label="Cerrar">✕</button><h2>' + esc(v.pdv) + '</h2>' +
-    '<div class="meta">' + esc(v.ciudad) + ' · ' + esc(v.cadena) + ' · ' + esc(v.asesor) + ' (doc ' + esc(v.documento) + ') · ' + fechaLarga(v.dia) + '<br>Ingreso ' + hora(v.ingreso) + ' · ' + (v.salida ? 'Salida ' + hora(v.salida) + ' · ' + horasMin(v.minutos) : 'sin salida') + ' · <small>' + esc(v.id) + '</small>' +
+    '<div class="meta">' + esc(v.tipo) + ' · ' + esc(v.ciudad) + ' · ' + esc(v.cadena) + ' · ' + esc(v.asesor) + ' (doc ' + esc(v.documento) + ') · ' + fechaLarga(v.dia) + '<br>Ingreso ' + hora(v.ingreso) + ' · ' + (v.salida ? 'Salida ' + hora(v.salida) + ' · ' + horasMin(v.minutos) : 'sin salida') + ' · <small>' + esc(v.id) + '</small>' +
     (v.lat ? ' · <a href="https://www.google.com/maps?q=' + v.lat + ',' + v.lng + '" target="_blank" rel="noopener">Ubicación ↗</a>' : '') + '</div>';
   h += '<div class="bl"><h4>Fotos de ejecución</h4><div class="fs">' + [0, 1, 2].map(function(i){ return ph(v.ejec.fotosExito[i], 'Éxito ' + (i + 1)); }).join('') + '</div></div>';
   h += '<div class="bl"><h4>Ingreso y salida</h4><div class="fs">' + ph(v.fotoIngreso, 'Ingreso') + ph(v.fotoSalida, 'Salida') + '</div></div>';
@@ -656,10 +755,10 @@ $('modal').addEventListener('click', function(e){ if (e.target.id === 'modal') c
 // ---------- CSV ----------
 function exportarCSV(){
   var vs = filtradas();
-  var cab = ['Código','Fecha','Ciudad','Cadena','PDV','Asesor','Documento','Ingreso','Salida','Jornada (min)','Venta','Unidades','Productos vendidos','Motivo no venta','Degustación','Botellas','Impactos','Obsequios','Encuestas','Ejecución en orden','Novedades','Agotados','No llegó al punto','Sin precio','En bodega','Exhibición adicional','Caras','Lineal ordenado','Competencia','Foto éxito 1','Foto éxito 2','Foto éxito 3','Foto ingreso','Foto salida','Observaciones'];
+  var cab = ['Código','Fecha','Tipo de jornada','Ciudad','Cadena','PDV','Asesor','Documento','Ingreso','Salida','Jornada (min)','Venta','Unidades','Productos vendidos','Motivo no venta','Degustación','Botellas','Impactos','Obsequios','Encuestas','Ejecución en orden','Novedades','Agotados','No llegó al punto','Sin precio','En bodega','Exhibición adicional','Caras','Lineal ordenado','Competencia','Foto éxito 1','Foto éxito 2','Foto éxito 3','Foto ingreso','Foto salida','Observaciones'];
   var filas = vs.map(function(v){
     var nov = v.ejec.novedades;
-    return [v.id, v.dia, v.ciudad, v.cadena, v.pdv, v.asesor, v.documento, hora(v.ingreso), v.salida ? hora(v.salida) : '', v.minutos == null ? '' : v.minutos, v.venta, v.unidades,
+    return [v.id, v.dia, v.tipo, v.ciudad, v.cadena, v.pdv, v.asesor, v.documento, hora(v.ingreso), v.salida ? hora(v.salida) : '', v.minutos == null ? '' : v.minutos, v.venta, v.unidades,
       v.productos.map(function(p){ return p.producto + ' x' + p.cantidad; }).join('; '), v.motivoNoVenta, v.degustacion, v.botellas, v.impactos, v.obsequiosTotal, v.voz.length,
       v.ejec.hecho ? (v.ejec.todoOk ? 'Sí' : 'No') : '', nov.map(function(x){ return x.producto + ' (' + x.estado + ')'; }).join('; '),
       nov.filter(function(x){ return estadoNov(x.estado) === 'agotado'; }).length, nov.filter(function(x){ return estadoNov(x.estado) === 'nollego'; }).length, nov.filter(function(x){ return estadoNov(x.estado) === 'sinprecio'; }).length, nov.filter(function(x){ return estadoNov(x.estado) === 'bodega'; }).length,
@@ -689,7 +788,8 @@ $('fCiudad').onchange = function(){ F.ciudad = this.value; F.pdv = ''; F.asesor 
 $('fCadena').onchange = function(){ F.cadena = this.value; F.pdv = ''; llenarOpciones(); pintar(); };
 $('fPdv').onchange = function(){ F.pdv = this.value; llenarOpciones(); pintar(); };
 $('fAsesor').onchange = function(){ F.asesor = this.value; llenarOpciones(); pintar(); };
-$('limpiar').onclick = function(){ F.ciudad = F.cadena = F.pdv = F.asesor = ''; llenarOpciones(); pintar(); };
+$('fTipo').onchange = function(){ F.tipo = this.value; llenarOpciones(); pintar(); };
+$('limpiar').onclick = function(){ F.ciudad = F.cadena = F.pdv = F.asesor = F.tipo = ''; llenarOpciones(); pintar(); };
 $('btnAct').onclick = function(){ cargar(); };
 
 // Tooltip compartido (barras y columnas)
