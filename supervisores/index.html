@@ -165,6 +165,12 @@
   .kpi b{display:block;font-family:'Playfair Display';font-size:26px;color:var(--vino-d);line-height:1.15;margin-top:3px;position:relative;z-index:1}
   .kpi em{font-style:normal;font-size:11.5px;color:var(--ink2)}
   .kpi.verde b{color:var(--ok)}.kpi.alerta b{color:var(--err)}
+  .dob-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .dob-h b{display:block;font-size:14px}.dob-h span{font-size:12px;color:var(--ink2)}
+  .dob-r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:1px dashed var(--line);font-size:12.5px;cursor:pointer}
+  .dob-r:hover b{color:var(--vino)}
+  .dob-r em{font-style:normal;color:var(--ink2);font-size:11.5px}
+  .dob-r .der{text-align:right}
 
   /* TABS */
   .tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px;position:sticky;top:70px;z-index:40;background:var(--crema);padding:6px 0}.tabs::-webkit-scrollbar{display:none}
@@ -347,12 +353,14 @@
   <nav class="tabs" id="tabs">
     <button class="tab on" data-t="equipo">Equipo<span class="n" id="nEquipo">0</span></button>
     <button class="tab" data-t="sin">Sin reporte<span class="n" id="nSin">0</span></button>
+    <button class="tab" data-t="dobles">Dobles registros<span class="n" id="nDob">0</span></button>
     <button class="tab" data-t="ranking">Ranking</button>
     <button class="tab" data-t="tendencia">Tendencia</button>
     <button class="tab" data-t="mapa">Mapa</button>
   </nav>
   <section class="panel on" data-p="equipo"><div class="grid" id="lista"></div></section>
   <section class="panel" data-p="sin"><div class="grid" id="sinRep"></div></section>
+  <section class="panel" data-p="dobles"><div class="grid" id="dobles"></div></section>
   <section class="panel" data-p="ranking"><div id="ranking"></div></section>
   <section class="panel" data-p="tendencia"><div id="tendencia"></div></section>
   <section class="panel" data-p="mapa"><div id="mapa"></div></section>
@@ -582,7 +590,7 @@ document.addEventListener('visibilitychange', function(){ if(!document.hidden &&
 
 // ---------- PINTAR ----------
 function pintar(){
-  pintarPerfil(); pintarKpis(); pintarLista(); pintarSin(); pintarRanking(); pintarTendencia();
+  pintarPerfil(); pintarKpis(); pintarLista(); pintarSin(); pintarDobles(); pintarRanking(); pintarTendencia();
   if(tabActual==='mapa') pintarMapa();
   $('ariaCtx').textContent = 'Filtros: ' + $('segRes').textContent;
   var per = F.asesor ? (D.opciones.asesores.filter(function(x){ return x.clave===F.asesor; })[0] || {}).nombre : '';
@@ -601,6 +609,7 @@ function pintarKpis(){
     ['PDV visitados', num(k.pdvVisitados)+'/'+num(k.pdvTotal), 'cobertura '+(k.pdvTotal?Math.round(k.pdvVisitados/k.pdvTotal*100):0)+'%'],
     ['Competencia', num(k.competencia), 'visitas con actividad', k.competencia?'alerta':''],
     ['Sin reporte', unDia ? num(k.sinReporte) : '—', unDia ? 'del equipo reciente' : 'elige un solo día', k.sinReporte?'alerta':''],
+    ['Dobles registros', num(k.dobles||0), 'mismo PDV y mismo día', k.dobles?'alerta':'verde'],
     ['Góndola en orden', num(k.ejecTodoOk)+'/'+num(k.conEjecucion), 'visitas con ejecución OK', k.conEjecucion&&k.ejecTodoOk===k.conEjecucion?'verde':''],
     ['Novedades de góndola', num(k.refsConNovedad), num(k.agotados)+' agotadas · '+num(k.sinPrecio)+' sin precio · '+num(k.enBodega)+' bodega', k.refsConNovedad?'alerta':'']
   ];
@@ -613,7 +622,7 @@ function tarjeta(v, i){
   var estado = v.estado==='en_pdv' ? '<span class="pill en">'+(v.dia===D.hoy?'En el punto':'Sin cerrar')+'</span>' : '<span class="pill ce">Jornada cerrada</span>';
   return '<div class="card" data-i="'+i+'"><div class="card-h">'+
     (v.fotoIngreso ? '<img class="ava" src="'+esc(v.fotoIngreso)+'" alt="" loading="lazy">' : '<div class="ava">'+iniciales(v.asesor)+'</div>')+
-    '<div class="card-t"><b>'+esc(v.asesor)+'</b><span>'+esc(v.pdv)+' · '+esc(v.ciudad)+'</span>'+estado+(D.desde!==D.hasta?' <span class="pill ce">'+fechaCorta(v.dia)+'</span>':'')+'</div></div>'+
+    '<div class="card-t"><b>'+esc(v.asesor)+'</b><span>'+esc(v.pdv)+' · '+esc(v.ciudad)+'</span>'+estado+(v.doble>1?' <span class="pill no">Doble registro ×'+v.doble+'</span>':'')+(D.desde!==D.hasta?' <span class="pill ce">'+fechaCorta(v.dia)+'</span>':'')+'</div></div>'+
     '<div class="horas"><span>🟢 Ingreso <b>'+hora(v.ingreso)+'</b></span><span>🔴 Salida <b>'+(v.salida?hora(v.salida):'—')+'</b></span>'+(v.minutos!=null?'<span>⏱ '+dur(v.minutos)+'</span>':'')+'</div>'+
     '<div class="mets"><div class="met"><b>'+v.unidades+'</b><span>unidades</span></div><div class="met"><b>'+v.botellas+'</b><span>botellas</span></div><div class="met"><b>'+v.impactos+'</b><span>impactos</span></div><div class="met"><b>'+v.voz.length+'</b><span>encuestas</span></div></div>'+
     (v.productos.length ? '<div class="vinos">'+vinosMini(v.productos)+'</div>' : '<div class="vinos" style="font-size:12px;color:var(--ink2)">'+(v.venta==='No' ? '❌ Sin venta: '+esc(v.motivoNoVenta||'sin motivo') : (v.venta ? '' : '⏳ Ventas aún no reportadas'))+'</div>')+
@@ -628,6 +637,19 @@ function pintarLista(){
   $('nEquipo').textContent = D.totalVisitas;
   $('lista').innerHTML = D.visitas.length ? D.visitas.map(tarjeta).join('') + (D.totalVisitas > D.visitas.length ? '<div class="vacio">Mostrando '+D.visitas.length+' de '+D.totalVisitas+' visitas. Usa los segmentadores para acotar.</div>' : '')
     : '<div class="vacio">No hay visitas con estos filtros.</div>';
+}
+function pintarDobles(){
+  var L = D.dobles || [];
+  $('nDob').textContent = L.length;
+  var idx = {}; D.visitas.forEach(function(v, i){ idx[v.id] = i; });
+  $('dobles').innerHTML = L.length ? L.map(function(g){
+    return '<div class="card" style="cursor:default"><div class="dob-h"><div><b>'+esc(g.pdv)+'</b><span>'+esc(g.ciudad)+' · '+fechaCorta(g.dia)+' · '+g.registros.length+' registros</span></div>'+
+      '<span class="pill '+(g.mismaPersona?'no':'en')+'">'+(g.mismaPersona?'Misma persona':'Personas distintas')+'</span></div>'+
+      g.registros.map(function(r){
+        return '<div class="dob-r"'+(idx[r.id]!=null?' data-i="'+idx[r.id]+'"':'')+'><div><b>'+esc(r.asesor)+'</b><br><em>'+esc(r.id)+' · doc '+esc(r.documento||'—')+'</em></div>'+
+          '<div class="der">'+hora(r.ingreso)+' – '+(r.salida?hora(r.salida):'abierta')+'<br><em>'+r.modulos+'/8 módulos · '+r.unidades+' uds · '+r.impactos+' imp.</em></div></div>';
+      }).join('')+'</div>';
+  }).join('') : '<div class="vacio">✅ No hay dobles registros en el mismo PDV y día con estos filtros.</div>';
 }
 function pintarSin(){
   $('nSin').textContent = D.sinReporte.length;
@@ -862,6 +884,7 @@ document.addEventListener('click', function(e){
   if(t.closest && t.closest('[data-cerrar]')){ cerrarDetalle(); return; }
   if(t.closest && t.closest('[data-repgestion]')){ if(visitaAbierta) reporteGestion(visitaAbierta); return; }
   var vd = t.closest && t.closest('.ver-det'); if(vd){ e.preventDefault(); abrirDetalle(D.visitas[+vd.getAttribute('data-i')]); return; }
+  var dr = t.closest && t.closest('#dobles .dob-r[data-i]'); if(dr){ abrirDetalle(D.visitas[+dr.getAttribute('data-i')]); return; }
   var c = t.closest && t.closest('#lista .card'); if(c){ abrirDetalle(D.visitas[+c.getAttribute('data-i')]); return; }
   var a = t.closest && t.closest('[data-asesor]'); if(a){ F.asesor = a.getAttribute('data-asesor'); F.pdv=''; if(D.desde===D.hasta && tabActual==='sin'){ aplicarPreset('30'); vista='hist'; } irTab('equipo'); llenarOpciones(); cargar(); window.scrollTo({top:0,behavior:'smooth'}); return; }
   var p = t.closest && t.closest('[data-pdv]'); if(p){ F.pdv = p.getAttribute('data-pdv'); F.asesor=''; irTab('equipo'); llenarOpciones(); cargar(); window.scrollTo({top:0,behavior:'smooth'}); return; }
